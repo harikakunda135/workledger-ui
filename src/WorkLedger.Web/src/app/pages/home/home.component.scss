@@ -32,16 +32,32 @@
 
   .auth-prompt {
     text-align: center;
+    color: #333;
+
     p {
       font-size: 1.1rem;
       margin-bottom: 1rem;
     }
+
+    .auth-actions {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
   }
 
   .auth-success {
+    color: #333;
+
     p {
       font-size: 1.1rem;
       margin-bottom: 1.5rem;
+    }
+
+    .mode-label {
+      color: #6c757d;
+      font-size: 0.95rem;
     }
   }
 }
@@ -115,6 +131,16 @@
       background: #5568d3;
       transform: translateY(-2px);
       box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+    }
+
+    &.btn-secondary {
+      background: #fff;
+      color: #5568d3;
+      border: 2px solid #667eea;
+
+      &:hover {
+        background: #f4f6ff;
+      }
     }
   }
 }

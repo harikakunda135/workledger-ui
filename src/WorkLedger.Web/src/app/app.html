@@ -1,6 +1,6 @@
 <header>
-  <div class="demo-notice" role="status">
-    Demo only: sign-in and data are simulated. Do not enter real information.
+  <div *ngIf="authService.isDemoMode()" class="demo-notice" role="status">
+    Demo mode: sign-in and data are simulated. Changes stay in this browser and do not reach the API.
   </div>
   <nav class="navbar">
     <div class="navbar-container">
@@ -9,25 +9,28 @@
       </div>
       <div class="navbar-menu">
         <ul class="navbar-nav">
-          <li *ngIf="isAuthenticated">
+          <li *ngIf="authService.isAuthenticated()">
             <a routerLink="/templates" routerLinkActive="active">Templates</a>
           </li>
-          <li *ngIf="isAuthenticated">
+          <li *ngIf="authService.isAuthenticated()">
             <a routerLink="/submissions" routerLinkActive="active">Submissions</a>
           </li>
         </ul>
       </div>
       <div class="navbar-auth">
-        <span *ngIf="isAuthenticated" class="user-info">
-          {{ displayName }}
+        <span *ngIf="authService.isAuthenticated()" class="user-info">
+          {{ authService.displayName() }}
           <span class="user-role" *ngIf="roleService.roles().length > 0">
             ({{ roleService.roles()[0] }})
           </span>
         </span>
-        <button *ngIf="!isAuthenticated" class="btn-login" (click)="login()">
-          Sign In
+        <button *ngIf="!authService.isAuthenticated()" class="btn-demo" (click)="enterDemo()">
+          Demo mode
         </button>
-        <button *ngIf="isAuthenticated" class="btn-logout" (click)="logout()">
+        <button *ngIf="!authService.isAuthenticated()" class="btn-login" (click)="login()">
+          Sign in with Microsoft
+        </button>
+        <button *ngIf="authService.isAuthenticated()" class="btn-logout" (click)="logout()">
           Sign Out
         </button>
       </div>

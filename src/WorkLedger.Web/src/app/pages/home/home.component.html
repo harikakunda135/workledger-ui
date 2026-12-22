@@ -4,13 +4,17 @@
     <p class="subtitle">Workflow Submission & Review System</p>
 
     <div class="auth-section">
-      <div *ngIf="!isAuthenticated" class="auth-prompt">
-        <p>Sign in to access templates and submissions.</p>
-        <button class="btn btn-primary" (click)="login()">Try Demo Sign In</button>
+      <div *ngIf="!authService.isAuthenticated()" class="auth-prompt">
+        <p>Sign in with Microsoft to use the live WorkLedger API, or explore safely with fictional data.</p>
+        <div class="auth-actions">
+          <button class="btn btn-primary" (click)="login()">Sign in with Microsoft</button>
+          <button class="btn btn-secondary" (click)="enterDemo()">Explore demo mode</button>
+        </div>
       </div>
 
-      <div *ngIf="isAuthenticated" class="auth-success">
-        <p>Welcome, <strong>{{ account?.name || account?.username }}</strong>!</p>
+      <div *ngIf="authService.isAuthenticated()" class="auth-success">
+        <p>Welcome, <strong>{{ authService.displayName() }}</strong>!</p>
+        <p *ngIf="authService.isDemoMode()" class="mode-label">You are using fictional demo data.</p>
         <div class="role-info" *ngIf="roleService.roles().length > 0">
           <p><strong>Your Roles:</strong></p>
           <ul>
@@ -36,9 +40,9 @@
     <h2>Overview</h2>
     <p>WorkLedger is a demonstration application that showcases:</p>
     <ul>
-      <li>Simulated sign-in (Microsoft Entra ID integration is planned)</li>
+      <li>Microsoft Entra ID sign-in and protected API access</li>
       <li>Role-based access control (Reader, Writer, Reviewer, Admin)</li>
-      <li>Simulated data (WorkLedger API integration is planned)</li>
+      <li>An isolated demo mode for interviews and evaluation</li>
       <li>Workflow submission management and transitions</li>
     </ul>
   </section>

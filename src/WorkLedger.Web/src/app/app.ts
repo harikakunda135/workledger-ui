@@ -1,7 +1,8 @@
-import { Component, OnInit } from '@angular/core';
+import { Component } from '@angular/core';
 import { RouterOutlet, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { RoleService } from './services/role.service';
+import { AuthService } from './services/auth.service';
 
 @Component({
   selector: 'app-root',
@@ -10,43 +11,23 @@ import { RoleService } from './services/role.service';
   standalone: true,
   imports: [RouterOutlet, RouterLink, CommonModule]
 })
-export class App implements OnInit {
-  isAuthenticated = false;
-  displayName = '';
-
+export class App {
   constructor(
-    public roleService: RoleService
+    public roleService: RoleService,
+    public authService: AuthService
   ) {}
 
-  ngOnInit(): void {
-    // Check if already authenticated
-    const storedUser = localStorage.getItem('currentUser');
-    if (storedUser) {
-      this.isAuthenticated = true;
-      const user = JSON.parse(storedUser);
-      this.displayName = user.name || 'User';
-      this.roleService.updateRoles();
-    }
+  login(): void {
+    this.authService.login();
   }
 
-  login(): void {
-    // Mock login for demo - in production, use real MSAL
-    const mockUser = {
-      name: 'Demo User',
-      username: 'demo@example.com',
-      roles: ['Admin', 'Reader', 'Writer']
-    };
-    localStorage.setItem('currentUser', JSON.stringify(mockUser));
-    localStorage.setItem('bearerToken', 'demo-token-' + Math.random().toString(36).substring(7));
-    this.isAuthenticated = true;
-    this.displayName = mockUser.name;
+  enterDemo(): void {
+    this.authService.enterDemo();
     this.roleService.updateRoles();
   }
 
   logout(): void {
-    localStorage.removeItem('currentUser');
-    localStorage.removeItem('bearerToken');
-    this.isAuthenticated = false;
-    this.displayName = '';
+    this.authService.logout();
+    this.roleService.updateRoles();
   }
 }

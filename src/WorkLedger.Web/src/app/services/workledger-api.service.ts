@@ -14,31 +14,30 @@ import {
   ApiErrorResponse,
   SubmissionStatus
 } from '../core/models';
+import { AuthService } from './auth.service';
+import { workLedgerApiBaseUrl } from '../core/msal-config';
 
 @Injectable({
   providedIn: 'root'
 })
 export class WorkLedgerApiService {
-  private apiBaseUrl = 'https://app-wldemoloidca-api-dev.azurewebsites.net';
-  private useMockData = true;
+  private readonly apiBaseUrl = workLedgerApiBaseUrl;
 
-  constructor(private http: HttpClient) {}
+  constructor(
+    private readonly http: HttpClient,
+    private readonly authService: AuthService
+  ) {}
 
   private getHeaders(): HttpHeaders {
     let headers = new HttpHeaders({
       'Content-Type': 'application/json'
     });
 
-    const token = localStorage.getItem('bearerToken');
-    if (token) {
-      headers = headers.set('Authorization', `Bearer ${token}`);
-    }
-    
     return headers;
   }
 
   health(): Observable<any> {
-    if (this.useMockData) {
+    if (this.authService.isDemoMode()) {
       return of({ status: 'ok' }).pipe(delay(300));
     }
     const headers = this.getHeaders();
@@ -48,7 +47,7 @@ export class WorkLedgerApiService {
   }
 
   getTenant(): Observable<TenantResponse> {
-    if (this.useMockData) {
+    if (this.authService.isDemoMode()) {
       return of({
         id: 'tenant-1',
         name: 'Demo Tenant',
@@ -63,7 +62,7 @@ export class WorkLedgerApiService {
   }
 
   createTenant(request: CreateTenantRequest): Observable<TenantResponse> {
-    if (this.useMockData) {
+    if (this.authService.isDemoMode()) {
       return of({
         id: `tenant-${Date.now()}`,
         name: request.name,
@@ -78,7 +77,7 @@ export class WorkLedgerApiService {
   }
 
   getTemplates(): Observable<TemplateResponse[]> {
-    if (this.useMockData) {
+    if (this.authService.isDemoMode()) {
       return of([
         {
           id: 'template-1',
@@ -113,7 +112,7 @@ export class WorkLedgerApiService {
   }
 
   createTemplate(request: CreateTemplateRequest): Observable<TemplateResponse> {
-    if (this.useMockData) {
+    if (this.authService.isDemoMode()) {
       return of({
         id: `template-${Date.now()}`,
         tenantId: 'tenant-1',
@@ -130,10 +129,7 @@ export class WorkLedgerApiService {
   }
 
   getSubmissions(status?: number): Observable<SubmissionResponse[]> {
-    console.log('getSubmissions called with status:', status);
-    console.log('useMockData:', this.useMockData);
-    
-    if (this.useMockData) {
+    if (this.authService.isDemoMode()) {
       const mockSubmissions: SubmissionResponse[] = [
         {
           id: 'sub-1',
@@ -187,10 +183,7 @@ export class WorkLedgerApiService {
         }
       ];
 
-      console.log('Returning mock submissions:', mockSubmissions);
-      
       if (status !== undefined) {
-        console.log('Filtering by status:', status);
         return of(mockSubmissions.filter(s => s.status === status)).pipe(delay(400));
       }
       return of(mockSubmissions).pipe(delay(400));
@@ -200,14 +193,13 @@ export class WorkLedgerApiService {
     if (status !== undefined) {
       url += `?status=${status}`;
     }
-    console.log('Making API call to:', url);
     return this.http.get<SubmissionResponse[]>(url, { headers }).pipe(
       catchError(this.handleError)
     );
   }
 
   getSubmission(id: string): Observable<SubmissionResponse> {
-    if (this.useMockData) {
+    if (this.authService.isDemoMode()) {
       const mockSubmissions: { [key: string]: SubmissionResponse } = {
         'sub-1': {
           id: 'sub-1',
@@ -253,7 +245,7 @@ export class WorkLedgerApiService {
   }
 
   getSubmissionAudit(id: string): Observable<AuditEventResponse[]> {
-    if (this.useMockData) {
+    if (this.authService.isDemoMode()) {
       return of([
         {
           id: 1,
@@ -294,7 +286,7 @@ export class WorkLedgerApiService {
   }
 
   createSubmission(request: CreateSubmissionRequest): Observable<SubmissionResponse> {
-    if (this.useMockData) {
+    if (this.authService.isDemoMode()) {
       return of({
         id: `sub-${Date.now()}`,
         tenantId: 'tenant-1',
@@ -315,7 +307,7 @@ export class WorkLedgerApiService {
   }
 
   transitionSubmission(id: string, request: TransitionSubmissionRequest): Observable<SubmissionResponse> {
-    if (this.useMockData) {
+    if (this.authService.isDemoMode()) {
       return of({
         id: id,
         tenantId: 'tenant-1',

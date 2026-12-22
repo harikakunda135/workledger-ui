@@ -1,7 +1,8 @@
-import { Component, OnInit } from '@angular/core';
+import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RoleService } from '../../services/role.service';
 import { Router } from '@angular/router';
+import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-home',
@@ -10,33 +11,19 @@ import { Router } from '@angular/router';
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss'
 })
-export class HomeComponent implements OnInit {
-  isAuthenticated = false;
-  account: any = null;
-
+export class HomeComponent {
   constructor(
     public roleService: RoleService,
+    public authService: AuthService,
     private router: Router
   ) {}
 
-  ngOnInit(): void {
-    const storedUser = localStorage.getItem('currentUser');
-    if (storedUser) {
-      this.isAuthenticated = true;
-      this.account = JSON.parse(storedUser);
-    }
+  login(): void {
+    this.authService.login();
   }
 
-  login(): void {
-    const mockUser = {
-      name: 'Demo User',
-      username: 'demo@example.com',
-      roles: ['Admin', 'Reader', 'Writer']
-    };
-    localStorage.setItem('currentUser', JSON.stringify(mockUser));
-    localStorage.setItem('bearerToken', 'demo-token-' + Math.random().toString(36).substring(7));
-    this.isAuthenticated = true;
-    this.account = mockUser;
+  enterDemo(): void {
+    this.authService.enterDemo();
     this.roleService.updateRoles();
     this.router.navigate(['/templates']);
   }

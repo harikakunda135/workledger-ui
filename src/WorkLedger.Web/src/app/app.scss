@@ -152,7 +152,7 @@ header {
         cursor: pointer;
         transition: all 0.3s;
 
-        &.btn-login {
+        &.btn-login, &.btn-demo {
           background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
           color: white;
 
@@ -160,6 +160,12 @@ header {
             transform: translateY(-2px);
             box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
           }
+        }
+
+        &.btn-demo {
+          background: white;
+          color: #5568d3;
+          border: 1px solid #667eea;
         }
 
         &.btn-logout {

@@ -42,8 +42,9 @@ export class RoleService {
 
     if (user.roles && Array.isArray(user.roles)) {
       user.roles.forEach((role: string) => {
-        if (Object.values(UserRole).includes(role as UserRole)) {
-          roles.push(role as UserRole);
+        const normalizedRole = role.replace(/^WorkLedger\./, '') as UserRole;
+        if (Object.values(UserRole).includes(normalizedRole)) {
+          roles.push(normalizedRole);
         }
       });
     }

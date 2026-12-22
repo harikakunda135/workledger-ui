@@ -3,6 +3,7 @@ import { HomeComponent } from './pages/home/home.component';
 import { TemplatesComponent } from './pages/templates/templates.component';
 import { SubmissionsComponent } from './pages/submissions/submissions.component';
 import { SubmissionDetailComponent } from './pages/submission-detail/submission-detail.component';
+import { authGuard } from './core/auth.guard';
 
 export const routes: Routes = [
   {
@@ -11,15 +12,18 @@ export const routes: Routes = [
   },
   {
     path: 'templates',
-    component: TemplatesComponent
+    component: TemplatesComponent,
+    canActivate: [authGuard]
   },
   {
     path: 'submissions',
-    component: SubmissionsComponent
+    component: SubmissionsComponent,
+    canActivate: [authGuard]
   },
   {
     path: 'submissions/:id',
-    component: SubmissionDetailComponent
+    component: SubmissionDetailComponent,
+    canActivate: [authGuard]
   },
   {
     path: '**',
