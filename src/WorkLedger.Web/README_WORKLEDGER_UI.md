@@ -6,7 +6,7 @@ A modern Angular web application for the WorkLedger workflow submission and revi
 
 WorkLedger UI is a demonstration application built with Angular 22 that showcases:
 
-- **Authentication**: Mock authentication system (ready for MSAL/Entra ID integration)
+- **Authentication**: Microsoft Entra ID sign-in with an explicit session-scoped demo mode
 - **Role-Based Access Control**: Reader, Writer, Reviewer, and Admin roles
 - **API Integration**: REST API client for the WorkLedger .NET backend
 - **Workflow Management**: View and manage workflow templates and submissions
@@ -15,7 +15,8 @@ WorkLedger UI is a demonstration application built with Angular 22 that showcase
 ## Features Implemented
 
 ### ✅ Authentication & Authorization
-- Mock login system with configurable user roles
+- Microsoft sign-in using MSAL authorization-code flow with PKCE
+- Optional fictional-data demo mode that does not call the API
 - Role-based navbar visibility
 - User role and permission display on home page
 - Sign In/Sign Out functionality
@@ -60,8 +61,10 @@ src/
 ├── app/
 │   ├── core/
 │   │   ├── models.ts              # TypeScript DTOs and enums
-│   │   └── msal-config.ts         # MSAL configuration
+│   │   ├── msal-config.ts         # MSAL, API URL, and protected scope
+│   │   └── auth.guard.ts          # Protects authenticated routes
 │   ├── services/
+│   │   ├── auth.service.ts              # Entra and demo session state
 │   │   ├── workledger-api.service.ts    # API client
 │   │   └── role.service.ts              # Role management
 │   ├── pages/
@@ -124,10 +127,10 @@ https://app-wldemoloidca-api-dev.azurewebsites.net
 - `POST /api/submissions/{id}/transition` - Transition submission status
 
 ### Authentication
-API requests include a Bearer token in the `Authorization` header:
-```
-Authorization: Bearer {token}
-```
+
+The MSAL interceptor requests an access token for the WorkLedger API scope and
+adds it only to matching API requests. ID tokens and fake/demo bearer tokens are
+never sent to the API.
 
 ## Models & DTOs
 
@@ -146,12 +149,14 @@ All API models are defined in `src/app/core/models.ts`:
 Located in `src/app/core/msal-config.ts`:
 - Client ID: `16096503-1021-45ed-a8a5-69534c00989f`
 - Authority: Entra ID tenant URL
-- Scopes: Configured for WorkLedger API
+- Scope: `api://f34aadcf-7dd4-4b70-aa79-83351017c9e0/access_as_user`
+- Redirect URI: Current browser origin (`http://localhost:4200` or the hosted HTTPS origin)
 
-### Mock Authentication
-For demo purposes, the app uses local storage for user data:
-- `currentUser`: JSON object with name, username, and roles
-- `bearerToken`: Demo token (replace with real token for backend integration)
+### Demo mode
+
+Choose **Demo mode** to use fictional data without Entra sign-in or backend
+calls. The mode is shown by a persistent warning banner and is cleared on sign
+out or browser-session end.
 
 ## Styling
 
@@ -169,10 +174,10 @@ The application uses SCSS with:
 npm run build
 ```
 
-### Environment Configuration
-Update API URL in `src/app/services/workledger-api.service.ts`:
+### API Configuration
+The API URL and scope are defined in `src/app/core/msal-config.ts`:
 ```typescript
-private apiBaseUrl = 'https://your-api-url.com';
+export const workLedgerApiBaseUrl = 'https://your-api-url.com';
 ```
 
 ### Docker Deployment
@@ -189,11 +194,6 @@ COPY --from=builder /app/dist/workledger-web /usr/share/nginx/html
 ```
 
 ## Future Enhancements
-
-### Security & Auth
-- [ ] Full MSAL/Entra ID integration with real tokens
-- [ ] Refresh token handling
-- [ ] 401/403 error handling with re-authentication
 
 ### Features
 - [ ] Create/edit submission forms
@@ -234,13 +234,11 @@ API service returns RxJS Observables for HTTP operations.
 ## Troubleshooting
 
 ### API 401 Unauthorized
-The backend rejects demo tokens. When integrating with the real backend:
-1. Configure real MSAL authentication
-2. Acquire valid access tokens
-3. Include tokens in API requests
+Sign in again with Microsoft. Demo mode does not produce real API requests and
+does not create a bearer token.
 
 ### CORS Issues
-Ensure the backend CORS configuration allows:
+Ensure the backend API-owned CORS configuration allows the deployed UI origin and:
 - Origin: `http://localhost:4200`
 - Methods: GET, POST, PUT, DELETE
 - Headers: Authorization, Content-Type, Idempotency-Key

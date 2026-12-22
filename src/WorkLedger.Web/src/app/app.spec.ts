@@ -1,12 +1,32 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { signal } from '@angular/core';
 import { App } from './app';
+import { AuthService, WorkLedgerAccount } from './services/auth.service';
 
 describe('App', () => {
+  const authServiceMock = {
+    isAuthenticated: signal(false),
+    isDemoMode: signal(false),
+    account: signal<WorkLedgerAccount | null>(null),
+    displayName: signal(''),
+    login: vi.fn(),
+    enterDemo: vi.fn(),
+    logout: vi.fn()
+  };
+
   beforeEach(async () => {
+    authServiceMock.isAuthenticated.set(false);
+    authServiceMock.isDemoMode.set(false);
+    authServiceMock.account.set(null);
+    authServiceMock.displayName.set('');
+
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter([])],
+      providers: [
+        provideRouter([]),
+        { provide: AuthService, useValue: authServiceMock }
+      ],
     })
       .compileComponents();
   });
@@ -25,7 +45,17 @@ describe('App', () => {
     expect(compiled.querySelector('.navbar-brand')?.textContent).toContain('WorkLedger');
   });
 
-  it('warns that sign-in and data are simulated', () => {
+  it('offers Microsoft sign-in and demo mode', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.textContent).toContain('Sign in with Microsoft');
+    expect(compiled.textContent).toContain('Demo mode');
+  });
+
+  it('warns when demo mode is active', () => {
+    authServiceMock.isAuthenticated.set(true);
+    authServiceMock.isDemoMode.set(true);
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.demo-notice')?.textContent).toContain('simulated');

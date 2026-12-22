@@ -1,13 +1,21 @@
-# Mock Data Mode - Enabled ✅
+# Demo mode
 
 ## Overview
-The WorkLedger UI application is now configured to use **mock data** for all API calls. This allows you to test the application locally without requiring the backend API to be running.
+Demo mode is an explicit, session-scoped fallback for interviews and local
+evaluation. It uses fictional data and does not call the WorkLedger API.
 
-## Status
-- ✅ Mock data mode is **ENABLED**
-- ✅ No backend API calls required
-- ✅ Realistic demo data included
-- ✅ All pages fully functional
+Choose **Demo mode** on the navigation bar or **Explore demo mode** on the home
+page. To use the live application, choose **Sign in with Microsoft** instead.
+
+## Behavior
+
+- Demo mode makes no backend requests and requires no Entra account.
+- A yellow banner remains visible while demo mode is active.
+- The demo identity has Reader, Writer, Reviewer, and Admin capabilities.
+- No access token or fake bearer token is created.
+- Demo selection lasts for the current browser session.
+- Sign out, or close the session, to leave demo mode.
+- Mock responses include realistic delays.
 
 ## What You'll See
 
@@ -33,19 +41,13 @@ Each submission has 3 sample audit events showing:
 
 ## How It Works
 
-### Configuration Location:
-**File:** `src/app/services/workledger-api.service.ts`
+### Configuration locations
 
-**Line 23:**
-```typescript
-private useMockData = true;  // Enable mock data mode
-```
+- `src/app/services/auth.service.ts` owns the demo session and demo account.
+- `src/app/services/workledger-api.service.ts` checks `AuthService.isDemoMode()`
+  before making an HTTP request.
 
-### Mock Data Implementation:
-- All API methods check `useMockData` flag first
-- If true, returns mock data with realistic delays (300-500ms)
-- If false, makes actual HTTP calls to the backend API
-- Complete method overrides for:
+All API operations have demo responses:
   - `getTemplates()`
   - `getSubmissions(status?)`
   - `getSubmission(id)`
@@ -85,32 +87,16 @@ private useMockData = true;  // Enable mock data mode
 - [ ] Audit history is populated
 - [ ] Can navigate back to submissions list
 
-## Switching to Real API
+## Switching to the live API
 
-When ready to connect to the real backend:
+No code toggle is required. Sign out of demo mode and choose **Sign in with
+Microsoft**. MSAL requests the WorkLedger API scope and the HTTP interceptor
+attaches the resulting access token only to requests for the WorkLedger API.
 
-1. **Update the service:**
-   - Open: `src/app/services/workledger-api.service.ts`
-   - Change line 23 to: `private useMockData = false;`
+## Demo user
 
-2. **Ensure you have a valid bearer token:**
-   - The token should be obtained from MSAL/Entra ID
-   - Or obtained from your authentication provider
-
-3. **Verify API URL:**
-   - Current URL: `https://app-wldemoloidca-api-dev.azurewebsites.net`
-   - Update if needed in line 22
-
-4. **Restart the dev server:**
-   ```bash
-   npm start
-   ```
-
-## Demo User Credentials
-When you sign in with mock data:
 - **Username:** Demo User
-- **Roles:** Admin, Reader, Writer
-- **User ID:** demo-user
+- **Roles:** Reader, Writer, Reviewer, Admin
 
 This gives you full access to test all features.
 
@@ -127,17 +113,15 @@ Used in mock submissions:
 If you need to:
 - **Add more mock data:** Edit the mock submissions array in each method
 - **Change delays:** Modify the `.pipe(delay(xxx))` values (in milliseconds)
-- **Switch between mock and real API:** Toggle the `useMockData` flag
+- **Switch to the live API:** Sign out and use Microsoft sign-in
 - **Debug:** Check browser console (F12) for any errors
 
 ## Browser Console
-No errors should appear when loading pages with mock data enabled. If you see 401 errors:
-- Confirm `useMockData = true` in the service
-- Refresh the page (Ctrl+F5 for hard refresh)
-- Clear browser cache if needed
+No API errors should occur in demo mode because no API requests are sent. A
+`401` while using Microsoft sign-in indicates an expired or missing Entra
+session. A `403` is a valid-token/insufficient-role result.
 
 ## Notes
-- Mock data is returned instantly with simulated delays
+- Mock data is returned with simulated delays
 - No CORS issues since no external API calls
-- Perfect for UI development and testing
-- All navigation and routing works normally
+- Use fictional data only; demo changes are not persisted to the API

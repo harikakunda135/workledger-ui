@@ -27,18 +27,21 @@ This provides a stable URL for each UI. The existing API pipeline uses **one sha
 
 ## UI prerequisites
 
-The project is at `WorkLedger.Web`. Before deployment:
+The project is at `WorkLedger.Web`. The UI now:
 
-- Replace or explicitly gate the mock data currently enabled in `workledger-api.service.ts`.
-- Complete MSAL integration; `app.config.ts` currently doesn’t register MSAL.
-- Make the API URL and redirect URLs environment-specific; `msal-config.ts` currently points to localhost.
-- Use API access tokens, not ID tokens or hard-coded bearer tokens. The API—not Angular—enforces roles.
+- Uses MSAL authorization-code flow with PKCE.
+- Requests the WorkLedger delegated API scope and lets the MSAL interceptor attach
+  API access tokens.
+- Uses the current page origin for local and hosted redirect URLs.
+- Runs in mock-data mode only after a visitor explicitly chooses **Demo mode**.
+- Stores no hard-coded or demo bearer token. The API remains authoritative for
+  authorization.
 
 ## Build and deployment workflow
 
-The current deployment is a **public mock-data demo**. Sign-in is simulated and
-changes do not reach the API. Do not enter real information. Real Entra sign-in
-and API integration remain future work.
+The deployed UI supports both paths. **Sign in with Microsoft** uses Entra ID
+and the live API. **Demo mode** is clearly marked, uses fictional data, and never
+calls the API. The demo session is stored only for the current browser session.
 
 Create the pipeline in the existing Azure DevOps `Demo` project using
 `pipelines/azure-pipelines.yml` and authorize its use of
@@ -75,9 +78,15 @@ deletion or replacement is rejected for manual review.
 For each hosted UI:
 
 1. Register its exact HTTPS redirect URL in the **WorkLedger Web Client** SPA registration.
-2. Configure its corresponding API URL and existing WorkLedger API scope.
-3. Add the UI origin to the corresponding API’s allowed origins through API-owned Terraform/pipeline configuration—not only in the portal.
-4. Verify Reader can sign in and read, but receives `403` for a write.
+2. Add the corresponding URL as a SPA redirect URI, not a Web redirect URI.
+3. Confirm the **WorkLedger Web Client** has delegated permission for
+   `api://f34aadcf-7dd4-4b70-aa79-83351017c9e0/access_as_user`, with admin consent
+   if required by the tenant.
+4. Add the exact UI origin to the API's `ALLOWED_ORIGINS` value and apply the
+   API-owned Terraform pipeline—not only a portal-only change.
+5. Confirm the API's `Authentication__Authority` and
+   `Authentication__Audience` settings are deployed.
+6. Verify Reader can sign in and read, but receives `403` for a write.
 
 Client IDs and URLs are public configuration; passwords, client secrets, deployment tokens, and bearer tokens are not.
 
