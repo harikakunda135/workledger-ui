@@ -43,7 +43,22 @@
 
       <div class="payload-section">
         <h2>Submission Data</h2>
-        <pre>{{ submission.payloadJson }}</pre>
+        <div *ngIf="employeeName" class="info-grid">
+          <div class="info-item">
+            <label>Employee Name</label>
+            <span>{{ employeeName }}</span>
+          </div>
+          <div class="info-item">
+            <label>Dependents</label>
+            <ul *ngIf="dependents.length > 0" class="dependent-list">
+              <li *ngFor="let dependent of dependents">{{ dependent }}</li>
+            </ul>
+            <span *ngIf="dependents.length === 0">None</span>
+          </div>
+        </div>
+        <p *ngIf="!employeeName" class="no-payload-data">
+          Employee information is not available for this submission.
+        </p>
       </div>
 
       <div *ngIf="auditEvents.length > 0" class="audit-section">

@@ -22,6 +22,23 @@ import { workLedgerApiBaseUrl } from '../core/msal-config';
 })
 export class WorkLedgerApiService {
   private readonly apiBaseUrl = workLedgerApiBaseUrl;
+  private demoTemplates: TemplateResponse[] = [
+    {
+      id: 'template-1',
+      tenantId: 'tenant-1',
+      code: 'BENEFITS_ENROLLMENT',
+      name: 'Benefits Enrollment',
+      schemaJson: JSON.stringify({
+        type: 'object',
+        properties: {
+          employeeName: { type: 'string', minLength: 1 },
+          dependents: { type: 'array', items: { type: 'string' } }
+        },
+        required: ['employeeName']
+      }),
+      isActive: true
+    }
+  ];
 
   constructor(
     private readonly http: HttpClient,
@@ -78,32 +95,7 @@ export class WorkLedgerApiService {
 
   getTemplates(): Observable<TemplateResponse[]> {
     if (this.authService.isDemoMode()) {
-      return of([
-        {
-          id: 'template-1',
-          tenantId: 'tenant-1',
-          code: 'EXPENSE_REPORT',
-          name: 'Expense Report',
-          schemaJson: JSON.stringify({ fields: ['description', 'amount', 'category'] }),
-          isActive: true
-        },
-        {
-          id: 'template-2',
-          tenantId: 'tenant-1',
-          code: 'LEAVE_REQUEST',
-          name: 'Leave Request',
-          schemaJson: JSON.stringify({ fields: ['startDate', 'endDate', 'reason'] }),
-          isActive: true
-        },
-        {
-          id: 'template-3',
-          tenantId: 'tenant-1',
-          code: 'PO_APPROVAL',
-          name: 'Purchase Order Approval',
-          schemaJson: JSON.stringify({ fields: ['vendor', 'amount', 'items'] }),
-          isActive: true
-        }
-      ]).pipe(delay(500));
+      return of(this.demoTemplates.map(template => ({ ...template }))).pipe(delay(500));
     }
     const headers = this.getHeaders();
     return this.http.get<TemplateResponse[]>(`${this.apiBaseUrl}/api/templates`, { headers }).pipe(
@@ -113,14 +105,16 @@ export class WorkLedgerApiService {
 
   createTemplate(request: CreateTemplateRequest): Observable<TemplateResponse> {
     if (this.authService.isDemoMode()) {
-      return of({
+      const template: TemplateResponse = {
         id: `template-${Date.now()}`,
         tenantId: 'tenant-1',
         code: request.code,
         name: request.name,
         schemaJson: request.schemaJson,
         isActive: request.isActive
-      }).pipe(delay(500));
+      };
+      this.demoTemplates = [...this.demoTemplates, template];
+      return of(template).pipe(delay(500));
     }
     const headers = this.getHeaders();
     return this.http.post<TemplateResponse>(`${this.apiBaseUrl}/api/templates`, request, { headers }).pipe(
@@ -137,7 +131,7 @@ export class WorkLedgerApiService {
           templateId: 'template-1',
           createdByUserId: 'user-123',
           status: 0,
-          payloadJson: JSON.stringify({ description: 'Team lunch', amount: 150, category: 'meals' }),
+          payloadJson: JSON.stringify({ employeeName: 'Jordan Lee', dependents: ['Taylor Lee'] }),
           createdAt: new Date(Date.now() - 86400000).toISOString(),
           updatedAt: new Date(Date.now() - 86400000).toISOString()
         },
@@ -147,17 +141,17 @@ export class WorkLedgerApiService {
           templateId: 'template-1',
           createdByUserId: 'user-123',
           status: 1,
-          payloadJson: JSON.stringify({ description: 'Conference registration', amount: 500, category: 'training' }),
+          payloadJson: JSON.stringify({ employeeName: 'Morgan Chen', dependents: [] }),
           createdAt: new Date(Date.now() - 172800000).toISOString(),
           updatedAt: new Date(Date.now() - 172800000).toISOString()
         },
         {
           id: 'sub-3',
           tenantId: 'tenant-1',
-          templateId: 'template-2',
+          templateId: 'template-1',
           createdByUserId: 'user-123',
           status: 2,
-          payloadJson: JSON.stringify({ startDate: '2026-12-25', endDate: '2026-12-31', reason: 'Holidays' }),
+          payloadJson: JSON.stringify({ employeeName: 'Riley Patel', dependents: ['Avery Patel', 'Sam Patel'] }),
           createdAt: new Date(Date.now() - 259200000).toISOString(),
           updatedAt: new Date(Date.now() - 259200000).toISOString()
         },
@@ -167,17 +161,17 @@ export class WorkLedgerApiService {
           templateId: 'template-1',
           createdByUserId: 'user-123',
           status: 3,
-          payloadJson: JSON.stringify({ description: 'Office supplies', amount: 75, category: 'supplies' }),
+          payloadJson: JSON.stringify({ employeeName: 'Casey Smith', dependents: ['Jamie Smith'] }),
           createdAt: new Date(Date.now() - 345600000).toISOString(),
           updatedAt: new Date(Date.now() - 345600000).toISOString()
         },
         {
           id: 'sub-5',
           tenantId: 'tenant-1',
-          templateId: 'template-3',
+          templateId: 'template-1',
           createdByUserId: 'user-123',
           status: 4,
-          payloadJson: JSON.stringify({ vendor: 'TechCorp', amount: 10000, items: ['Servers'] }),
+          payloadJson: JSON.stringify({ employeeName: 'Drew Garcia', dependents: [] }),
           createdAt: new Date(Date.now() - 432000000).toISOString(),
           updatedAt: new Date(Date.now() - 432000000).toISOString()
         }
@@ -207,7 +201,7 @@ export class WorkLedgerApiService {
           templateId: 'template-1',
           createdByUserId: 'user-123',
           status: 0,
-          payloadJson: JSON.stringify({ description: 'Team lunch', amount: 150, category: 'meals' }),
+          payloadJson: JSON.stringify({ employeeName: 'Jordan Lee', dependents: ['Taylor Lee'] }),
           createdAt: new Date(Date.now() - 86400000).toISOString(),
           updatedAt: new Date(Date.now() - 86400000).toISOString()
         },
@@ -217,17 +211,17 @@ export class WorkLedgerApiService {
           templateId: 'template-1',
           createdByUserId: 'user-123',
           status: 1,
-          payloadJson: JSON.stringify({ description: 'Conference registration', amount: 500, category: 'training' }),
+          payloadJson: JSON.stringify({ employeeName: 'Morgan Chen', dependents: [] }),
           createdAt: new Date(Date.now() - 172800000).toISOString(),
           updatedAt: new Date(Date.now() - 172800000).toISOString()
         },
         'sub-3': {
           id: 'sub-3',
           tenantId: 'tenant-1',
-          templateId: 'template-2',
+          templateId: 'template-1',
           createdByUserId: 'user-123',
           status: 2,
-          payloadJson: JSON.stringify({ startDate: '2026-12-25', endDate: '2026-12-31', reason: 'Holidays' }),
+          payloadJson: JSON.stringify({ employeeName: 'Riley Patel', dependents: ['Avery Patel', 'Sam Patel'] }),
           createdAt: new Date(Date.now() - 259200000).toISOString(),
           updatedAt: new Date(Date.now() - 259200000).toISOString()
         }

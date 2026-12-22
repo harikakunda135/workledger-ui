@@ -136,15 +136,15 @@
     }
   }
 
-  pre {
-    background: #f5f5f5;
-    padding: 1.5rem;
-    border-radius: 8px;
-    overflow-x: auto;
-    font-size: 0.9rem;
-    max-height: 400px;
-    overflow-y: auto;
-    border: 1px solid #e0e0e0;
+  .dependent-list {
+    margin: 0;
+    padding-left: 1.25rem;
+    font-size: 1.05rem;
+  }
+
+  .no-payload-data {
+    color: #666;
+    margin: 0;
   }
 
   .audit-table {

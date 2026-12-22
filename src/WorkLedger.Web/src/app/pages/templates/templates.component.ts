@@ -22,7 +22,14 @@ export class TemplatesComponent implements OnInit {
   templateRequest: CreateTemplateRequest = {
     code: '',
     name: '',
-    schemaJson: '{"fields":["description"]}',
+    schemaJson: JSON.stringify({
+      type: 'object',
+      properties: {
+        employeeName: { type: 'string', minLength: 1 },
+        dependents: { type: 'array', items: { type: 'string' } }
+      },
+      required: ['employeeName']
+    }),
     isActive: true
   };
 
@@ -72,7 +79,10 @@ export class TemplatesComponent implements OnInit {
   getSchemaFields(schemaJson: string): string[] {
     try {
       const schema = JSON.parse(schemaJson);
-      return schema.fields || [];
+      if (Array.isArray(schema.fields)) {
+        return schema.fields;
+      }
+      return schema.properties ? Object.keys(schema.properties) : [];
     } catch (e) {
       return [];
     }
@@ -115,7 +125,14 @@ export class TemplatesComponent implements OnInit {
         this.templateRequest = {
           code: '',
           name: '',
-          schemaJson: '{"fields":["description"]}',
+          schemaJson: JSON.stringify({
+            type: 'object',
+            properties: {
+              employeeName: { type: 'string', minLength: 1 },
+              dependents: { type: 'array', items: { type: 'string' } }
+            },
+            required: ['employeeName']
+          }),
           isActive: true
         };
         this.cdr.detectChanges();

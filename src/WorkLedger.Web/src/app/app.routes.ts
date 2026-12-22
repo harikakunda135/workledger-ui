@@ -4,6 +4,7 @@ import { TemplatesComponent } from './pages/templates/templates.component';
 import { SubmissionsComponent } from './pages/submissions/submissions.component';
 import { SubmissionDetailComponent } from './pages/submission-detail/submission-detail.component';
 import { authGuard } from './core/auth.guard';
+import { adminGuard } from './core/admin.guard';
 
 export const routes: Routes = [
   {
@@ -13,7 +14,7 @@ export const routes: Routes = [
   {
     path: 'templates',
     component: TemplatesComponent,
-    canActivate: [authGuard]
+    canActivate: [authGuard, adminGuard]
   },
   {
     path: 'submissions',

@@ -9,7 +9,7 @@
       </div>
       <div class="navbar-menu">
         <ul class="navbar-nav">
-          <li *ngIf="authService.isAuthenticated()">
+          <li *ngIf="authService.isAuthenticated() && roleService.isAdmin()">
             <a routerLink="/templates" routerLinkActive="active">Templates</a>
           </li>
           <li *ngIf="authService.isAuthenticated()">

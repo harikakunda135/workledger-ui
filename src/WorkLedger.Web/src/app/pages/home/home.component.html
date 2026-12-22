@@ -26,9 +26,10 @@
         <div class="permissions-info">
           <h3>Your Permissions:</h3>
           <ul>
-            <li *ngIf="roleService.canRead()">✓ Read templates and submissions</li>
+            <li *ngIf="roleService.canRead()">✓ Read submissions</li>
             <li *ngIf="roleService.canWrite()">✓ Create submissions</li>
             <li *ngIf="roleService.canTransition()">✓ Review and transition submissions</li>
+            <li *ngIf="roleService.isAdmin()">✓ Manage workflow templates</li>
             <li *ngIf="roleService.canCreateTenant()">✓ Manage WorkLedger tenant</li>
           </ul>
         </div>

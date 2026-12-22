@@ -14,6 +14,8 @@ import { SubmissionResponse, SubmissionStatus, AuditEventResponse } from '../../
 })
 export class SubmissionDetailComponent implements OnInit {
   submission: SubmissionResponse | null = null;
+  employeeName = '';
+  dependents: string[] = [];
   auditEvents: AuditEventResponse[] = [];
   loading = false;
   error: string | null = null;
@@ -43,6 +45,7 @@ export class SubmissionDetailComponent implements OnInit {
       next: (data) => {
         console.log('Got submission from API:', data);
         this.submission = data;
+        this.setSubmissionData(data.payloadJson);
         this.loading = false;
         this.cdr.detectChanges();
       },
@@ -94,6 +97,26 @@ export class SubmissionDetailComponent implements OnInit {
         return 'rejected';
       default:
         return '';
+    }
+  }
+
+  private setSubmissionData(payloadJson: string): void {
+    try {
+      const payload = JSON.parse(payloadJson) as {
+        employeeName?: unknown;
+        dependents?: unknown;
+      };
+
+      this.employeeName = typeof payload.employeeName === 'string'
+        ? payload.employeeName
+        : '';
+      this.dependents = Array.isArray(payload.dependents)
+        ? payload.dependents.filter((dependent): dependent is string =>
+            typeof dependent === 'string')
+        : [];
+    } catch {
+      this.employeeName = '';
+      this.dependents = [];
     }
   }
 }
