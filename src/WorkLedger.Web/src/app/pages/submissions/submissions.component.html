@@ -1,10 +1,59 @@
 <div class="submissions-container">
   <div class="header">
     <h1>Submissions</h1>
-    <button *ngIf="roleService.canWrite()" class="btn btn-primary">
+    <button
+      *ngIf="roleService.canWrite() && !showCreateForm"
+      class="btn btn-primary"
+      type="button"
+      (click)="openCreateForm()">
       Create Submission
     </button>
   </div>
+
+  <form *ngIf="showCreateForm" class="create-form" (ngSubmit)="createSubmission()">
+    <h2>Create Submission</h2>
+    <div *ngIf="templates.length === 0" class="form-info">
+      No active templates are available. Create a template first.
+    </div>
+    <div *ngIf="createError" class="form-error">{{ createError }}</div>
+    <label>
+      Workflow Template
+      <select
+        name="templateId"
+        [(ngModel)]="selectedTemplateId"
+        required
+        [disabled]="templates.length === 0 || creating">
+        <option value="">Select a template</option>
+        <option *ngFor="let template of templates" [value]="template.id">
+          {{ template.name }} ({{ template.code }})
+        </option>
+      </select>
+    </label>
+    <label>
+      Submission Data (JSON)
+      <textarea
+        name="payloadJson"
+        [(ngModel)]="payloadJson"
+        rows="7"
+        required
+        [disabled]="creating"></textarea>
+    </label>
+    <div class="form-actions">
+      <button
+        class="btn btn-primary"
+        type="submit"
+        [disabled]="creating || templates.length === 0">
+        {{ creating ? 'Creating...' : 'Create Submission' }}
+      </button>
+      <button
+        class="btn btn-secondary"
+        type="button"
+        (click)="cancelCreate()"
+        [disabled]="creating">
+        Cancel
+      </button>
+    </div>
+  </form>
 
   <div *ngIf="loading" class="loading-state">
     <p>Loading submissions...</p>
@@ -17,6 +66,9 @@
 
   <div *ngIf="!loading && submissions.length === 0 && !error" class="empty-state">
     <p>No submissions found.</p>
+    <p *ngIf="roleService.canWrite() && templates.length > 0">
+      Use Create Submission to add the first submission.
+    </p>
   </div>
 
   <div *ngIf="!loading && submissions.length > 0" class="submissions-table">

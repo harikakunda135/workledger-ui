@@ -1,13 +1,14 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { WorkLedgerApiService } from '../../services/workledger-api.service';
 import { RoleService } from '../../services/role.service';
-import { TemplateResponse } from '../../core/models';
+import { CreateTemplateRequest, TemplateResponse } from '../../core/models';
 
 @Component({
   selector: 'app-templates',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, FormsModule],
   templateUrl: './templates.component.html',
   styleUrl: './templates.component.scss'
 })
@@ -15,6 +16,15 @@ export class TemplatesComponent implements OnInit {
   templates: TemplateResponse[] = [];
   loading = false;
   error: string | null = null;
+  showCreateForm = false;
+  creating = false;
+  createError: string | null = null;
+  templateRequest: CreateTemplateRequest = {
+    code: '',
+    name: '',
+    schemaJson: '{"fields":["description"]}',
+    isActive: true
+  };
 
   constructor(
     private apiService: WorkLedgerApiService,
@@ -70,5 +80,51 @@ export class TemplatesComponent implements OnInit {
 
   retry(): void {
     this.loadTemplates();
+  }
+
+  openCreateForm(): void {
+    this.showCreateForm = true;
+    this.createError = null;
+  }
+
+  cancelCreate(): void {
+    this.showCreateForm = false;
+    this.createError = null;
+  }
+
+  createTemplate(): void {
+    try {
+      JSON.parse(this.templateRequest.schemaJson);
+    } catch {
+      this.createError = 'Schema must be valid JSON.';
+      return;
+    }
+
+    this.creating = true;
+    this.createError = null;
+    this.apiService.createTemplate({
+      ...this.templateRequest,
+      code: this.templateRequest.code.trim().toUpperCase(),
+      name: this.templateRequest.name.trim()
+    }).subscribe({
+      next: (template) => {
+        this.templates = [...this.templates, template].sort((left, right) =>
+          left.code.localeCompare(right.code));
+        this.creating = false;
+        this.showCreateForm = false;
+        this.templateRequest = {
+          code: '',
+          name: '',
+          schemaJson: '{"fields":["description"]}',
+          isActive: true
+        };
+        this.cdr.detectChanges();
+      },
+      error: (error) => {
+        this.createError = error.message || 'Failed to create template';
+        this.creating = false;
+        this.cdr.detectChanges();
+      }
+    });
   }
 }

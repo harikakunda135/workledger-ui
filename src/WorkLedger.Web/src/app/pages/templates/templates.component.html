@@ -1,5 +1,58 @@
 <div class="templates-container">
-  <h1>Workflow Templates</h1>
+  <div class="header">
+    <h1>Workflow Templates</h1>
+    <button
+      *ngIf="roleService.canWrite() && !showCreateForm"
+      class="btn btn-primary"
+      type="button"
+      (click)="openCreateForm()">
+      Create Template
+    </button>
+  </div>
+
+  <form *ngIf="showCreateForm" class="create-form" (ngSubmit)="createTemplate()">
+    <h2>Create Template</h2>
+    <div *ngIf="createError" class="form-error">{{ createError }}</div>
+    <label>
+      Code
+      <input
+        name="code"
+        [(ngModel)]="templateRequest.code"
+        required
+        placeholder="EXPENSE_REPORT">
+    </label>
+    <label>
+      Name
+      <input
+        name="templateName"
+        [(ngModel)]="templateRequest.name"
+        required
+        placeholder="Expense Report">
+    </label>
+    <label>
+      Schema JSON
+      <textarea
+        name="schemaJson"
+        [(ngModel)]="templateRequest.schemaJson"
+        rows="5"
+        required></textarea>
+    </label>
+    <label class="checkbox-label">
+      <input
+        name="isActive"
+        type="checkbox"
+        [(ngModel)]="templateRequest.isActive">
+      Active
+    </label>
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit" [disabled]="creating">
+        {{ creating ? 'Creating...' : 'Create Template' }}
+      </button>
+      <button class="btn btn-secondary" type="button" (click)="cancelCreate()" [disabled]="creating">
+        Cancel
+      </button>
+    </div>
+  </form>
 
   <div *ngIf="loading" class="loading-state">
     <p>Loading templates...</p>
@@ -12,6 +65,7 @@
 
   <div *ngIf="!loading && templates.length === 0 && !error" class="empty-state">
     <p>No templates available yet.</p>
+    <p *ngIf="roleService.canWrite()">Create an active template before adding submissions.</p>
   </div>
 
   <div *ngIf="!loading && templates.length > 0" class="templates-list">
