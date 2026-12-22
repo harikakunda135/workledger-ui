@@ -1,0 +1,75 @@
+<div class="submission-detail-container">
+  <a routerLink="/submissions" class="btn-back">← Back to Submissions</a>
+
+  <div *ngIf="loading" class="loading-state">
+    <p>Loading submission...</p>
+  </div>
+
+  <div *ngIf="error" class="error-state">
+    <p class="error-message">{{ error }}</p>
+    <button class="btn btn-secondary" (click)="retry()">Retry</button>
+  </div>
+
+  <div *ngIf="!loading && submission" class="submission-view">
+    <div class="submission-header">
+      <h1>Submission Details</h1>
+      <div class="submission-id">{{ submission.id | slice: 0: 8 }}...</div>
+    </div>
+
+    <div class="submission-content">
+      <div class="info-section">
+        <h2>Information</h2>
+        <div class="info-grid">
+          <div class="info-item">
+            <label>Status</label>
+            <span class="status-badge" [class]="getStatusClass(submission.status)">
+              {{ getStatusLabel(submission.status) }}
+            </span>
+          </div>
+          <div class="info-item">
+            <label>Created By</label>
+            <span>{{ submission.createdByUserId }}</span>
+          </div>
+          <div class="info-item">
+            <label>Created At</label>
+            <span>{{ submission.createdAt | date: 'full' }}</span>
+          </div>
+          <div class="info-item">
+            <label>Updated At</label>
+            <span>{{ submission.updatedAt | date: 'full' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="payload-section">
+        <h2>Submission Data</h2>
+        <pre>{{ submission.payloadJson }}</pre>
+      </div>
+
+      <div *ngIf="auditEvents.length > 0" class="audit-section">
+        <h2>Audit History</h2>
+        <table class="audit-table">
+          <thead>
+            <tr>
+              <th>Action</th>
+              <th>Actor</th>
+              <th>Occurred At</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let event of auditEvents">
+              <td>{{ event.action }}</td>
+              <td>{{ event.actorUserId }}</td>
+              <td>{{ event.occurredAt | date: 'short' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div *ngIf="roleService.canTransition()" class="actions-section">
+        <h2>Actions</h2>
+        <p>Transition actions would be available here (requires Writer/Reviewer/Admin role)</p>
+      </div>
+    </div>
+  </div>
+</div>

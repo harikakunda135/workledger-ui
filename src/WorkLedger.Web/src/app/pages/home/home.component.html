@@ -1,0 +1,45 @@
+<div class="home-container">
+  <section class="hero">
+    <h1>WorkLedger</h1>
+    <p class="subtitle">Workflow Submission & Review System</p>
+
+    <div class="auth-section">
+      <div *ngIf="!isAuthenticated" class="auth-prompt">
+        <p>Sign in to access templates and submissions.</p>
+        <button class="btn btn-primary" (click)="login()">Sign In with Entra ID</button>
+      </div>
+
+      <div *ngIf="isAuthenticated" class="auth-success">
+        <p>Welcome, <strong>{{ account?.name || account?.username }}</strong>!</p>
+        <div class="role-info" *ngIf="roleService.roles().length > 0">
+          <p><strong>Your Roles:</strong></p>
+          <ul>
+            <li *ngFor="let role of roleService.roles()" class="role-badge">
+              {{ role }}
+            </li>
+          </ul>
+        </div>
+        <div class="permissions-info">
+          <h3>Your Permissions:</h3>
+          <ul>
+            <li *ngIf="roleService.canRead()">✓ Read templates and submissions</li>
+            <li *ngIf="roleService.canWrite()">✓ Create submissions</li>
+            <li *ngIf="roleService.canTransition()">✓ Review and transition submissions</li>
+            <li *ngIf="roleService.canCreateTenant()">✓ Manage WorkLedger tenant</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="info-section">
+    <h2>Overview</h2>
+    <p>WorkLedger is a demonstration application that showcases:</p>
+    <ul>
+      <li>Microsoft Entra ID (Azure AD) authentication via MSAL</li>
+      <li>Role-based access control (Reader, Writer, Reviewer, Admin)</li>
+      <li>RESTful API integration with the WorkLedger backend</li>
+      <li>Workflow submission management and transitions</li>
+    </ul>
+  </section>
+</div>

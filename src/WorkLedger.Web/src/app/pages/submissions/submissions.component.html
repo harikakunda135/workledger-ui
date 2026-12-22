@@ -1,0 +1,52 @@
+<div class="submissions-container">
+  <div class="header">
+    <h1>Submissions</h1>
+    <button *ngIf="roleService.canWrite()" class="btn btn-primary">
+      Create Submission
+    </button>
+  </div>
+
+  <div *ngIf="loading" class="loading-state">
+    <p>Loading submissions...</p>
+  </div>
+
+  <div *ngIf="error" class="error-state">
+    <p class="error-message">{{ error }}</p>
+    <button class="btn btn-secondary" (click)="retry()">Retry</button>
+  </div>
+
+  <div *ngIf="!loading && submissions.length === 0 && !error" class="empty-state">
+    <p>No submissions found.</p>
+  </div>
+
+  <div *ngIf="!loading && submissions.length > 0" class="submissions-table">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Status</th>
+          <th>Created By</th>
+          <th>Created At</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let submission of submissions">
+          <td>{{ submission.id | slice: 0: 8 }}...</td>
+          <td>
+            <span class="status-badge" [class]="getStatusClass(submission.status)">
+              {{ getStatusLabel(submission.status) }}
+            </span>
+          </td>
+          <td>{{ submission.createdByUserId }}</td>
+          <td>{{ submission.createdAt | date: 'short' }}</td>
+          <td>
+            <a [routerLink]="['/submissions', submission.id]" class="btn-link">
+              View
+            </a>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

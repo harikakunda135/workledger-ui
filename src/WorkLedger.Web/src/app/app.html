@@ -1,0 +1,37 @@
+<header>
+  <nav class="navbar">
+    <div class="navbar-container">
+      <div class="navbar-brand">
+        <a routerLink="/">WorkLedger</a>
+      </div>
+      <div class="navbar-menu">
+        <ul class="navbar-nav">
+          <li *ngIf="isAuthenticated">
+            <a routerLink="/templates" routerLinkActive="active">Templates</a>
+          </li>
+          <li *ngIf="isAuthenticated">
+            <a routerLink="/submissions" routerLinkActive="active">Submissions</a>
+          </li>
+        </ul>
+      </div>
+      <div class="navbar-auth">
+        <span *ngIf="isAuthenticated" class="user-info">
+          {{ displayName }}
+          <span class="user-role" *ngIf="roleService.roles().length > 0">
+            ({{ roleService.roles()[0] }})
+          </span>
+        </span>
+        <button *ngIf="!isAuthenticated" class="btn-login" (click)="login()">
+          Sign In
+        </button>
+        <button *ngIf="isAuthenticated" class="btn-logout" (click)="logout()">
+          Sign Out
+        </button>
+      </div>
+    </div>
+  </nav>
+</header>
+
+<main class="main-content">
+  <router-outlet></router-outlet>
+</main>
