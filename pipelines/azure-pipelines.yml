@@ -4,10 +4,6 @@ trigger:
       - main
       - demo/*
 
-variables:
-  TF_PREFIX: wldemoloidca
-  TF_ENV: dev
-
 stages:
   - stage: Build
     jobs:
@@ -39,6 +35,8 @@ stages:
   - stage: Deploy
     dependsOn: Build
     condition: and(succeeded(), ne(variables['Build.Reason'], 'PullRequest'))
+    variables:
+      - group: workledger-demo
     jobs:
       - job: ProvisionAndDeploy
         pool:
@@ -112,8 +110,9 @@ stages:
                 terraform validate
                 terraform plan -input=false -out="${AGENT_TEMPDIRECTORY}/ui.tfplan" \
                   -var="resource_group_name=${app_rg}" -var="app_name=${app_name}"
-                if terraform show -json "${AGENT_TEMPDIRECTORY}/ui.tfplan" |
-                  jq -e '[.resource_changes[]?.change.actions[] | select(. == "delete")] | length > 0' > /dev/null; then
+                deletions="$(terraform show -json "${AGENT_TEMPDIRECTORY}/ui.tfplan" |
+                  jq -er '[.resource_changes[]?.change.actions[] | select(. == "delete")] | length')"
+                if [[ "$deletions" -gt 0 ]]; then
                   echo "Plan contains a deletion or replacement; review it manually instead of applying." >&2
                   exit 1
                 fi

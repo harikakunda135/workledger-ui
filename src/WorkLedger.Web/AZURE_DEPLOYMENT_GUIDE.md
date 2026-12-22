@@ -36,17 +36,28 @@ The project is at `WorkLedger.Web`. Before deployment:
 
 ## Build and deployment workflow
 
-The UI pipeline at `pipelines/azure-pipelines.yml` currently builds, tests, and
-publishes the browser artifact only. It does **not** provision infrastructure or
-deploy: real Entra sign-in and API integration must be completed first. Do not
-deploy the current mock-login build as an authenticated application.
+The current deployment is a **public mock-data demo**. Sign-in is simulated and
+changes do not reach the API. Do not enter real information. Real Entra sign-in
+and API integration remain future work.
 
-Create the pipeline in the existing Azure DevOps `Demo` project by selecting
-this GitHub repository and the existing YAML path above. Authorize the pipeline
-to use `workledger-demo-azure-wif-mg`, the API pipeline's Azure Resource Manager
-workload-identity service connection. The Azure CLI task signs in on the agent,
-checks the subscription and tenant, and requires neither a local Azure CLI login
-nor a client secret. Authorize only this pipeline when prompted.
+Create the pipeline in the existing Azure DevOps `Demo` project using
+`pipelines/azure-pipelines.yml` and authorize its use of
+`workledger-demo-azure-wif-mg` and the `workledger-demo` variable group. The
+group must contain `TF_PREFIX`, `TF_ENV`, and `TF_STATE_STORAGE_ACCOUNT`; the
+last is the existing state storage account name, not an access key or deployment
+token. Authorizing the group also grants this pipeline access to its other
+variables, including secrets, so restrict pipeline and repository edit access.
+The pipeline expects its existing
+`tfstate` container in `rg-wldemoloidca-tfstate-dev` and the existing API
+resource group `rg-wldemoloidca-dev`; it does not create either.
+
+The pipeline authenticates with workload identity, builds and tests the UI,
+and provisions only the branch's Static Web App in a UI-specific Terraform
+state. It obtains that app's deployment token at runtime as a secret pipeline
+variable; the service connection must have permission to read storage account
+keys, manage the Static Web App, and list its deployment secrets. Terraform
+state may also contain sensitive values and must remain private. A plan with a
+deletion or replacement is rejected for manual review.
 
 1. **Provision two Free Static Web Apps** through UI-owned Terraform state keys, separate from the API states. Reuse the existing private state-storage account where appropriate, but never let both states manage the same resource.
 2. **Create a UI Azure DevOps pipeline** using the API pipeline as a structural reference:
@@ -56,7 +67,7 @@ nor a client secret. Authorize only this pipeline when prompted.
    - Publish the generated **browser output** as an artifact; confirm its actual path from the build.
    - Deploy `main` only to the default UI and `demo/*` only to the interview UI. Fail unknown branches.
 3. Use Microsoft’s [AzureStaticWebApp@0 task](https://learn.microsoft.com/en-us/azure/devops/pipelines/tasks/reference/azure-static-web-app-v0?view=azure-pipelines) on a Linux agent. For an already-built artifact, use `skip_app_build: true`, point `app_location` at the artifact, and leave `output_location` empty.
-4. Store each Static Web App’s **deployment token** as a secret in an authorized variable group. It is separate from the API pipeline’s Azure service connection. Never expose it to Angular or commit it.
+4. The pipeline retrieves the target Static Web App's deployment token through the Azure service connection. Never expose it to Angular, commit it, or print it.
 5. Configure [SPA navigation fallback](https://learn.microsoft.com/en-us/azure/static-web-apps/configuration#fallback-routes), ensure the configuration file is included in the deployed artifact, and test direct navigation and refresh.
 
 ## Entra and CORS
