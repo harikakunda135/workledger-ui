@@ -341,6 +341,10 @@ export class WorkLedgerApiService {
 
     if (error.status === 401) {
       apiError.message = 'Unauthorized. Please sign in.';
+      const challenge = error.headers?.get('WWW-Authenticate');
+      if (challenge) {
+        apiError.message = `Unauthorized. ${challenge}`;
+      }
     } else if (error.status === 403) {
       apiError.message = 'Forbidden. You do not have permission to perform this action.';
     } else if (error.status === 404) {

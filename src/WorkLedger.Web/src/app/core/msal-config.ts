@@ -2,8 +2,9 @@ import { InteractionType, IPublicClientApplication, PublicClientApplication } fr
 import { MsalGuardConfiguration, MsalInterceptorConfiguration } from '@azure/msal-angular';
 
 export const workLedgerApiBaseUrl = 'https://app-wldemoloidca-api-dev.azurewebsites.net';
+export const workLedgerApiApplicationId = 'f34aadcf-7dd4-4b70-aa79-83351017c9e0';
 export const workLedgerApiScope =
-  'api://f34aadcf-7dd4-4b70-aa79-83351017c9e0/access_as_user';
+  `api://${workLedgerApiApplicationId}/access_as_user`;
 
 const redirectUri = window.location.origin;
 

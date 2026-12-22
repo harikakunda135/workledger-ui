@@ -2,12 +2,23 @@ import { Injectable, computed, signal } from '@angular/core';
 import { MsalService } from '@azure/msal-angular';
 import { AccountInfo, AuthenticationResult, InteractionRequiredAuthError } from '@azure/msal-browser';
 import { firstValueFrom, map, Observable, throwError } from 'rxjs';
-import { loginRequest, workLedgerApiScope } from '../core/msal-config';
+import {
+  loginRequest,
+  workLedgerApiApplicationId,
+  workLedgerApiScope
+} from '../core/msal-config';
 
 export interface WorkLedgerAccount {
   name: string;
   username: string;
   roles: string[];
+}
+
+interface WorkLedgerTokenClaims {
+  aud?: unknown;
+  ver?: unknown;
+  scp?: unknown;
+  roles?: unknown;
 }
 
 const DEMO_SESSION_KEY = 'workledger-demo-session';
@@ -92,7 +103,17 @@ export class AuthService {
     return this.msalService.acquireTokenSilent({
       scopes: [workLedgerApiScope],
       account
-    }).pipe(map((result) => result.accessToken));
+    }).pipe(map((result) => {
+      const claims = this.getTokenClaims(result);
+      console.info('[WorkLedger] API access-token validation metadata', {
+        audience: claims.aud,
+        expectedAudience: workLedgerApiApplicationId,
+        tokenVersion: claims.ver,
+        scopes: claims.scp,
+        hasRoles: Array.isArray(claims.roles) && claims.roles.length > 0
+      });
+      return result.accessToken;
+    }));
   }
 
   logout(): void {
@@ -153,17 +174,21 @@ export class AuthService {
   }
 
   private getRoles(result: AuthenticationResult): string[] {
-    const payload = result.accessToken.split('.')[1];
-    if (!payload) {
-      return [];
-    }
-
-    const base64 = payload.replace(/-/g, '+').replace(/_/g, '/');
-    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=');
-    const claims = JSON.parse(atob(padded)) as { roles?: unknown };
+    const claims = this.getTokenClaims(result);
 
     return Array.isArray(claims.roles)
       ? claims.roles.filter((role): role is string => typeof role === 'string')
       : [];
+  }
+
+  private getTokenClaims(result: AuthenticationResult): WorkLedgerTokenClaims {
+    const payload = result.accessToken.split('.')[1];
+    if (!payload) {
+      return {};
+    }
+
+    const base64 = payload.replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=');
+    return JSON.parse(atob(padded)) as WorkLedgerTokenClaims;
   }
 }
