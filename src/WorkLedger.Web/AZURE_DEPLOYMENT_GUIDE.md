@@ -86,6 +86,8 @@ For each hosted UI:
    `requestedAccessTokenVersion` to `2` (previously named
    `accessTokenAcceptedVersion`). This is required because the API validates v2
    tokens, with the GUID audience and a tenant-specific `/v2.0` issuer.
+   Save the manifest, sign out of the UI, and sign in again so MSAL obtains a new
+   access token. Existing cached v1 tokens cannot be converted.
 5. Add the exact UI origin to the API's `ALLOWED_ORIGINS` value and apply the
    API-owned Terraform pipeline—not only a portal-only change.
 6. Confirm the API's `Authentication__Authority` and
@@ -94,11 +96,12 @@ For each hosted UI:
    - Audience: `f34aadcf-7dd4-4b70-aa79-83351017c9e0`
 7. Verify Reader can sign in and read, but receives `403` for a write.
 
-When a `401` occurs, the browser console prints only non-secret token metadata:
-audience, token version, scopes, and whether roles are present. It never prints
-the access token. The audience must be the GUID above and the token version
-must be `2`. A valid `403` on a Reader write confirms that authentication is
-working and only authorization is blocking the operation.
+When a `401` is caused by a token mismatch, the browser console prints a warning
+containing only non-secret metadata: audience, token version, scopes, and
+whether roles are present. It never prints the access token. The expected
+audience is the GUID above and the expected token version is `2.0`. A valid
+`403` on a Reader write confirms that authentication is working and only
+authorization is blocking the operation.
 
 Client IDs and URLs are public configuration; passwords, client secrets, deployment tokens, and bearer tokens are not.
 

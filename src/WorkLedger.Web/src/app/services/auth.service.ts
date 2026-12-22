@@ -105,13 +105,15 @@ export class AuthService {
       account
     }).pipe(map((result) => {
       const claims = this.getTokenClaims(result);
-      console.info('[WorkLedger] API access-token validation metadata', {
-        audience: claims.aud,
-        expectedAudience: workLedgerApiApplicationId,
-        tokenVersion: claims.ver,
-        scopes: claims.scp,
-        hasRoles: Array.isArray(claims.roles) && claims.roles.length > 0
-      });
+      if (claims.aud !== workLedgerApiApplicationId || claims.ver !== '2.0') {
+        console.warn('[WorkLedger] API access-token does not match the configured API', {
+          audience: claims.aud,
+          expectedAudience: workLedgerApiApplicationId,
+          tokenVersion: claims.ver,
+          scopes: claims.scp,
+          hasRoles: Array.isArray(claims.roles) && claims.roles.length > 0
+        });
+      }
       return result.accessToken;
     }));
   }
