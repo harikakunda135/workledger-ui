@@ -102,6 +102,7 @@ stages:
                 : "${ARM_ACCESS_KEY:?Unable to obtain Terraform state storage key}"
 
                 cd infra
+                rm -rf -- .terraform
                 terraform init -input=false -lockfile=readonly \
                   -backend-config="resource_group_name=${state_rg}" \
                   -backend-config="storage_account_name=${TF_STATE_STORAGE_ACCOUNT}" \
