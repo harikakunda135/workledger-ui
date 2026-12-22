@@ -6,7 +6,7 @@
     <div class="auth-section">
       <div *ngIf="!isAuthenticated" class="auth-prompt">
         <p>Sign in to access templates and submissions.</p>
-        <button class="btn btn-primary" (click)="login()">Sign In with Entra ID</button>
+        <button class="btn btn-primary" (click)="login()">Try Demo Sign In</button>
       </div>
 
       <div *ngIf="isAuthenticated" class="auth-success">
@@ -36,9 +36,9 @@
     <h2>Overview</h2>
     <p>WorkLedger is a demonstration application that showcases:</p>
     <ul>
-      <li>Microsoft Entra ID (Azure AD) authentication via MSAL</li>
+      <li>Simulated sign-in (Microsoft Entra ID integration is planned)</li>
       <li>Role-based access control (Reader, Writer, Reviewer, Admin)</li>
-      <li>RESTful API integration with the WorkLedger backend</li>
+      <li>Simulated data (WorkLedger API integration is planned)</li>
       <li>Workflow submission management and transitions</li>
     </ul>
   </section>

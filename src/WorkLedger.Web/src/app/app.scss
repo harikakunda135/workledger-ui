@@ -62,6 +62,13 @@ header {
   top: 0;
   z-index: 100;
 
+  .demo-notice {
+    background: #fff3cd;
+    color: #664d03;
+    padding: 0.5rem 1rem;
+    text-align: center;
+  }
+
   .navbar {
     padding: 0;
 
