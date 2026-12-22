@@ -1,7 +1,7 @@
 import { Injectable, computed, signal } from '@angular/core';
 import { MsalService } from '@azure/msal-angular';
 import { AccountInfo, AuthenticationResult, InteractionRequiredAuthError } from '@azure/msal-browser';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, map, Observable, throwError } from 'rxjs';
 import { loginRequest, workLedgerApiScope } from '../core/msal-config';
 
 export interface WorkLedgerAccount {
@@ -79,6 +79,20 @@ export class AuthService {
     this.msalService.instance.setActiveAccount(null);
     sessionStorage.setItem(DEMO_SESSION_KEY, 'true');
     this.setDemoAccount();
+  }
+
+  getApiAccessToken(): Observable<string> {
+    const account = this.msalService.instance.getActiveAccount()
+      ?? this.msalService.instance.getAllAccounts()[0];
+
+    if (!account) {
+      return throwError(() => new Error('Sign in with Microsoft before calling the WorkLedger API.'));
+    }
+
+    return this.msalService.acquireTokenSilent({
+      scopes: [workLedgerApiScope],
+      account
+    }).pipe(map((result) => result.accessToken));
   }
 
   logout(): void {
