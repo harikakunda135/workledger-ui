@@ -1,0 +1,12 @@
+# Local interview and development notes
+/personal-notes/
+/nodejs.zip
+
+# Generated frontend files
+**/node_modules/
+**/dist/
+**/.angular/
+**/coverage/
+
+# Local infrastructure state
+**/.terraform/

@@ -1,24 +1,43 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { WorkLedgerApiService } from '../../services/workledger-api.service';
 import { RoleService } from '../../services/role.service';
-import { SubmissionResponse, SubmissionStatus, AuditEventResponse } from '../../core/models';
+import {
+  AuditEventResponse,
+  SubmissionResponse,
+  SubmissionStatus,
+  TransitionSubmissionRequest
+} from '../../core/models';
+
+interface PayloadField {
+  label: string;
+  value: string;
+}
+
+interface WorkflowAction {
+  targetStatus: SubmissionStatus;
+  label: string;
+}
 
 @Component({
   selector: 'app-submission-detail',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './submission-detail.component.html',
   styleUrl: './submission-detail.component.scss'
 })
 export class SubmissionDetailComponent implements OnInit {
   submission: SubmissionResponse | null = null;
-  employeeName = '';
-  dependents: string[] = [];
+  payloadFields: PayloadField[] = [];
+  payloadError: string | null = null;
   auditEvents: AuditEventResponse[] = [];
   loading = false;
   error: string | null = null;
+  transitioningTo: SubmissionStatus | null = null;
+  transitionError: string | null = null;
+  transitionReason = '';
   SubmissionStatus = SubmissionStatus;
 
   constructor(
@@ -79,6 +98,65 @@ export class SubmissionDetailComponent implements OnInit {
     }
   }
 
+  getAvailableTransitions(): WorkflowAction[] {
+    if (!this.submission || !this.roleService.canTransition()) {
+      return [];
+    }
+
+    switch (this.submission.status) {
+      case SubmissionStatus.Draft:
+        return [{ targetStatus: SubmissionStatus.Submitted, label: 'Submit for review' }];
+      case SubmissionStatus.Submitted:
+        return [
+          { targetStatus: SubmissionStatus.InReview, label: 'Start review' },
+          { targetStatus: SubmissionStatus.Rejected, label: 'Reject' }
+        ];
+      case SubmissionStatus.InReview:
+        return [
+          { targetStatus: SubmissionStatus.Approved, label: 'Approve' },
+          { targetStatus: SubmissionStatus.Rejected, label: 'Reject' }
+        ];
+      case SubmissionStatus.Rejected:
+        return [{ targetStatus: SubmissionStatus.Draft, label: 'Return to draft' }];
+      default:
+        return [];
+    }
+  }
+
+  transitionTo(targetStatus: SubmissionStatus): void {
+    if (
+      !this.submission
+      || this.transitioningTo !== null
+      || !this.getAvailableTransitions().some(action => action.targetStatus === targetStatus)
+    ) {
+      return;
+    }
+
+    const reason = this.transitionReason.trim();
+    const request: TransitionSubmissionRequest = {
+      targetStatus,
+      ...(reason ? { reason } : {})
+    };
+
+    this.transitioningTo = targetStatus;
+    this.transitionError = null;
+    this.apiService.transitionSubmission(this.submission.id, request).subscribe({
+      next: (submission) => {
+        this.submission = submission;
+        this.setSubmissionData(submission.payloadJson);
+        this.transitionReason = '';
+        this.transitioningTo = null;
+        this.loadAuditEvents(submission.id);
+        this.cdr.detectChanges();
+      },
+      error: (error) => {
+        this.transitionError = error.message || 'Failed to update submission status';
+        this.transitioningTo = null;
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
   getStatusLabel(status: SubmissionStatus): string {
     return SubmissionStatus[status];
   }
@@ -102,22 +180,49 @@ export class SubmissionDetailComponent implements OnInit {
 
   private setSubmissionData(payloadJson: string): void {
     try {
-      const payload = JSON.parse(payloadJson) as {
-        employeeName?: unknown;
-        dependents?: unknown;
-      };
+      const payload = JSON.parse(payloadJson) as unknown;
+      if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+        this.payloadFields = [];
+        this.payloadError = 'Submission data is not a valid object.';
+        return;
+      }
 
-      this.employeeName = typeof payload.employeeName === 'string'
-        ? payload.employeeName
-        : '';
-      this.dependents = Array.isArray(payload.dependents)
-        ? payload.dependents.filter((dependent): dependent is string =>
-            typeof dependent === 'string')
-        : [];
+      this.payloadFields = Object.entries(payload).map(([key, value]) => ({
+        label: this.formatFieldLabel(key),
+        value: this.formatFieldValue(value)
+      }));
+      this.payloadError = null;
     } catch {
-      this.employeeName = '';
-      this.dependents = [];
+      this.payloadFields = [];
+      this.payloadError = 'Submission data could not be read.';
     }
+  }
+
+  private formatFieldLabel(key: string): string {
+    return key
+      .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+      .replace(/[_-]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .replace(/^./, character => character.toUpperCase());
+  }
+
+  private formatFieldValue(value: unknown): string {
+    if (value === null || value === undefined) {
+      return 'Not provided';
+    }
+    if (Array.isArray(value)) {
+      return value.length > 0
+        ? value.map(item => this.formatFieldValue(item)).join(', ')
+        : 'None';
+    }
+    if (typeof value === 'object') {
+      return JSON.stringify(value);
+    }
+    if (typeof value === 'string') {
+      return value.trim() || 'Not provided';
+    }
+    return String(value);
   }
 }
 

@@ -1,0 +1,106 @@
+<form class="create-form" (ngSubmit)="submit()">
+  <h2>Create Submission</h2>
+  <div *ngIf="templates.length === 0" class="form-info">
+    No submission types are currently available. Contact an administrator.
+  </div>
+  <div *ngIf="formError || error" class="form-error">{{ formError || error }}</div>
+  <label>
+    Submission Type
+    <select
+      name="templateId"
+      [(ngModel)]="selectedTemplateId"
+      (ngModelChange)="onTemplateChange($event)"
+      required
+      [disabled]="templates.length === 0 || submitting">
+      <option value="">Select a submission type</option>
+      <option *ngFor="let template of templates" [value]="template.id">
+        {{ template.name }}
+      </option>
+    </select>
+  </label>
+  <ng-container *ngFor="let field of fields">
+    <div *ngIf="field.type === 'array'" class="dependents-section">
+      <div class="section-header">
+        <div>
+          <h3>{{ field.label }}</h3>
+          <p>Add each {{ field.label.toLowerCase() }} item required for this submission.</p>
+        </div>
+        <button
+          class="btn btn-secondary btn-add"
+          type="button"
+          (click)="addArrayItem(field.name)"
+          [disabled]="submitting">
+          Add {{ field.label === 'Dependents' ? 'Dependent' : 'Item' }}
+        </button>
+      </div>
+      <p *ngIf="getArrayValues(field.name).length === 0" class="no-dependents">
+        No {{ field.label.toLowerCase() }} added.
+      </p>
+      <div
+        *ngFor="let item of getArrayValues(field.name); let i = index"
+        class="dependent-row">
+        <label>
+          {{ field.label === 'Dependents' ? 'Dependent' : field.label }} {{ i + 1 }}
+          <input
+            [name]="field.name + '-' + i"
+            type="text"
+            [ngModel]="item"
+            (ngModelChange)="updateArrayItem(field.name, i, $event)"
+            required
+            [disabled]="submitting">
+        </label>
+        <button
+          class="btn btn-remove"
+          type="button"
+          (click)="removeArrayItem(field.name, i)"
+          [disabled]="submitting"
+          [attr.aria-label]="'Remove ' + field.label.toLowerCase() + ' ' + (i + 1)">
+          Remove
+        </button>
+      </div>
+    </div>
+    <label *ngIf="field.type !== 'array'" [class.checkbox-label]="field.type === 'boolean'">
+      <span>{{ field.label }}</span>
+      <select
+        *ngIf="field.options?.length && field.type !== 'boolean'"
+        [name]="field.name"
+        [ngModel]="values[field.name]"
+        (ngModelChange)="values[field.name] = $event"
+        [required]="field.required"
+        [disabled]="submitting">
+        <option value="">Select {{ field.label.toLowerCase() }}</option>
+        <option *ngFor="let option of field.options" [value]="option">{{ option }}</option>
+      </select>
+      <input
+        *ngIf="!field.options?.length"
+        [name]="field.name"
+        [type]="field.inputType"
+        [ngModel]="values[field.name]"
+        (ngModelChange)="values[field.name] = $event"
+        [required]="field.required && field.type !== 'boolean'"
+        [attr.min]="field.min"
+        [attr.max]="field.max"
+        [attr.minlength]="field.minLength"
+        [attr.maxlength]="field.maxLength"
+        [attr.step]="field.type === 'integer' ? 1 : null"
+        [attr.autocomplete]="field.name === 'employeeName' ? 'name' : null"
+        [placeholder]="field.type === 'string' ? 'Enter ' + field.label.toLowerCase() : null"
+        [disabled]="submitting">
+    </label>
+  </ng-container>
+  <div class="form-actions">
+    <button
+      class="btn btn-primary"
+      type="submit"
+      [disabled]="submitting || templates.length === 0 || fields.length === 0">
+      {{ submitting ? 'Creating...' : 'Create Submission' }}
+    </button>
+    <button
+      class="btn btn-secondary"
+      type="button"
+      (click)="cancel.emit()"
+      [disabled]="submitting">
+      Cancel
+    </button>
+  </div>
+</form>

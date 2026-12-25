@@ -43,21 +43,17 @@
 
       <div class="payload-section">
         <h2>Submission Data</h2>
-        <div *ngIf="employeeName" class="info-grid">
-          <div class="info-item">
-            <label>Employee Name</label>
-            <span>{{ employeeName }}</span>
-          </div>
-          <div class="info-item">
-            <label>Dependents</label>
-            <ul *ngIf="dependents.length > 0" class="dependent-list">
-              <li *ngFor="let dependent of dependents">{{ dependent }}</li>
-            </ul>
-            <span *ngIf="dependents.length === 0">None</span>
+        <div *ngIf="payloadFields.length > 0" class="info-grid">
+          <div *ngFor="let field of payloadFields" class="info-item payload-item">
+            <label>{{ field.label }}</label>
+            <span>{{ field.value }}</span>
           </div>
         </div>
-        <p *ngIf="!employeeName" class="no-payload-data">
-          Employee information is not available for this submission.
+        <p *ngIf="payloadError" class="no-payload-data" role="alert">
+          {{ payloadError }}
+        </p>
+        <p *ngIf="!payloadError && payloadFields.length === 0" class="no-payload-data">
+          No submission data is available.
         </p>
       </div>
 
@@ -81,9 +77,30 @@
         </table>
       </div>
 
-      <div *ngIf="roleService.canTransition()" class="actions-section">
+      <div *ngIf="getAvailableTransitions().length > 0" class="actions-section">
         <h2>Actions</h2>
-        <p>Transition actions would be available here (requires Writer/Reviewer/Admin role)</p>
+        <label class="reason-field">
+          Reason (optional)
+          <textarea
+            name="transitionReason"
+            [(ngModel)]="transitionReason"
+            rows="3"
+            [disabled]="transitioningTo !== null">
+          </textarea>
+        </label>
+        <p *ngIf="transitionError" class="transition-error" role="alert">
+          {{ transitionError }}
+        </p>
+        <div class="action-buttons">
+          <button
+            *ngFor="let action of getAvailableTransitions()"
+            class="btn btn-primary"
+            type="button"
+            (click)="transitionTo(action.targetStatus)"
+            [disabled]="transitioningTo !== null">
+            {{ transitioningTo === action.targetStatus ? 'Updating...' : action.label }}
+          </button>
+        </div>
       </div>
     </div>
   </div>

@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, of, throwError } from 'rxjs';
-import { catchError, delay } from 'rxjs/operators';
+import { catchError, delay, map } from 'rxjs/operators';
 import {
   TenantResponse,
   CreateTenantRequest,
@@ -302,16 +302,14 @@ export class WorkLedgerApiService {
 
   transitionSubmission(id: string, request: TransitionSubmissionRequest): Observable<SubmissionResponse> {
     if (this.authService.isDemoMode()) {
-      return of({
-        id: id,
-        tenantId: 'tenant-1',
-        templateId: 'template-1',
-        createdByUserId: 'user-123',
-        status: request.targetStatus,
-        payloadJson: JSON.stringify({}),
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
-      }).pipe(delay(500));
+      return this.getSubmission(id).pipe(
+        map(submission => ({
+          ...submission,
+          status: request.targetStatus,
+          updatedAt: new Date().toISOString()
+        })),
+        delay(500)
+      );
     }
     const headers = this.getHeaders();
     return this.http.post<SubmissionResponse>(`${this.apiBaseUrl}/api/submissions/${id}/transition`, request, { headers }).pipe(
