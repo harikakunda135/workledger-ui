@@ -45,7 +45,7 @@
           <th>Status</th>
           <th>Created By</th>
           <th>Created At</th>
-          <th>Actions</th>
+          <th>Details</th>
         </tr>
       </thead>
       <tbody>
@@ -56,11 +56,11 @@
               {{ getStatusLabel(submission.status) }}
             </span>
           </td>
-          <td>{{ submission.createdByUserId }}</td>
+          <td>{{ submission.createdByEmail || submission.createdByUserId }}</td>
           <td>{{ submission.createdAt | date: 'short' }}</td>
           <td>
             <a [routerLink]="['/submissions', submission.id]" class="btn-link">
-              View
+              View details
             </a>
           </td>
         </tr>

@@ -16,6 +16,7 @@ describe('SubmissionDetailComponent', () => {
     tenantId: 'tenant-1',
     templateId: 'template-1',
     createdByUserId: 'user-1',
+    createdByEmail: 'creator@example.com',
     status: SubmissionStatus.Draft,
     payloadJson: JSON.stringify({
       vendor: 'google',
@@ -74,6 +75,19 @@ describe('SubmissionDetailComponent', () => {
     expect(content).toContain('Cost Center');
     expect(content).toContain('Estimated Total');
     expect(content).toContain('Needed By');
+    expect(content).toContain('creator@example.com');
+  });
+
+  it('falls back to the creator ID when an email is unavailable', () => {
+    apiServiceMock.getSubmission.mockReturnValueOnce(
+      of({ ...submission, createdByEmail: null })
+    );
+    const fixture = TestBed.createComponent(SubmissionDetailComponent);
+    fixture.detectChanges();
+
+    const content = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(content).toContain('user-1');
+    expect(content).toContain('Email unavailable for this record');
   });
 
   it('shows role-authorized actions and sends the selected transition', () => {

@@ -28,7 +28,8 @@
           </div>
           <div class="info-item">
             <label>Created By</label>
-            <span>{{ submission.createdByUserId }}</span>
+            <span>{{ submission.createdByEmail || submission.createdByUserId }}</span>
+            <small *ngIf="!submission.createdByEmail">Email unavailable for this record</small>
           </div>
           <div class="info-item">
             <label>Created At</label>
@@ -78,7 +79,8 @@
       </div>
 
       <div *ngIf="getAvailableTransitions().length > 0" class="actions-section">
-        <h2>Actions</h2>
+        <h2>Workflow Actions</h2>
+        <p>Available transitions depend on this submission's status and your role.</p>
         <label class="reason-field">
           Reason (optional)
           <textarea

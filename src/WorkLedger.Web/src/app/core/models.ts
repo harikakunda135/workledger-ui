@@ -39,6 +39,7 @@ export interface SubmissionResponse {
   tenantId: string;
   templateId: string;
   createdByUserId: string;
+  createdByEmail?: string | null;
   status: SubmissionStatus | number;
   payloadJson: string;
   idempotencyKey?: string;
