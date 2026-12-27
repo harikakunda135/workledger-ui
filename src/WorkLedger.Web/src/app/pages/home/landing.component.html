@@ -1,0 +1,56 @@
+<div class="landing">
+  <section class="hero">
+    <div class="hero-copy">
+      <span class="eyebrow"><app-icon name="sparkle"></app-icon> Workflows, without the busywork</span>
+      <h1>Move work forward.<br><span>Keep every decision clear.</span></h1>
+      <p>FlowLedger brings timesheets, requests, approvals, and audit history into one secure workspace.</p>
+      <div class="hero-actions">
+        <button class="button primary large" (click)="demoRequested.emit()">
+          Explore the live demo <app-icon name="arrow"></app-icon>
+        </button>
+        <button class="button ghost large" (click)="loginRequested.emit()">Sign in with Microsoft</button>
+      </div>
+      <div class="trust-row">
+        <span><app-icon name="check"></app-icon> Role-based access</span>
+        <span><app-icon name="check"></app-icon> Complete audit trail</span>
+        <span><app-icon name="check"></app-icon> Entra ID secured</span>
+      </div>
+    </div>
+
+    <div class="product-preview" aria-label="FlowLedger product preview">
+      <div class="preview-window">
+        <div class="window-bar"><i></i><i></i><i></i><span>Weekly timesheet</span></div>
+        <div class="preview-body">
+          <div class="preview-heading">
+            <div><small>DECEMBER 15–21</small><h3>40 hours logged</h3></div>
+            <span class="mini-status">Ready to submit</span>
+          </div>
+          <div class="week-grid">
+            <div *ngFor="let day of ['Mon','Tue','Wed','Thu','Fri']"><span>{{day}}</span><b>8h</b><i></i></div>
+          </div>
+          <div class="preview-project">
+            <span class="project-icon">N</span>
+            <div><strong>Northwind modernization</strong><small>Client project · Billable</small></div>
+            <b>32h</b>
+          </div>
+          <div class="preview-project">
+            <span class="project-icon purple">I</span>
+            <div><strong>Internal operations</strong><small>Planning and reviews</small></div>
+            <b>8h</b>
+          </div>
+          <button class="button primary preview-button">Submit for approval <app-icon name="arrow"></app-icon></button>
+        </div>
+        <div class="approval-float">
+          <span class="approval-icon"><app-icon name="check"></app-icon></span>
+          <div><strong>Timesheet approved</strong><small>by Alex Morgan · just now</small></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="feature-strip">
+    <div><span class="feature-icon"><app-icon name="clock"></app-icon></span><h3>Simple time capture</h3><p>Log a full week in minutes and submit it with confidence.</p></div>
+    <div><span class="feature-icon"><app-icon name="check"></app-icon></span><h3>Fast approvals</h3><p>Reviewers see the context, hours, and decision history in one place.</p></div>
+    <div><span class="feature-icon"><app-icon name="file"></app-icon></span><h3>Auditable by default</h3><p>Every request and transition leaves a reliable activity trail.</p></div>
+  </section>
+</div>

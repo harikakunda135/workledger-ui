@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import {
   SubmissionResponse,
   SubmissionStatus,
@@ -9,6 +9,7 @@ import {
 import { RoleService } from '../../services/role.service';
 import { WorkLedgerApiService } from '../../services/workledger-api.service';
 import { SubmissionDetailComponent } from './submission-detail.component';
+import { AuthService } from '../../services/auth.service';
 
 describe('SubmissionDetailComponent', () => {
   const submission: SubmissionResponse = {
@@ -39,8 +40,10 @@ describe('SubmissionDetailComponent', () => {
     )
   };
   const roleServiceMock = {
-    canTransition: vi.fn(() => true)
+    canTransition: vi.fn(() => true),
+    canWrite: vi.fn(() => false)
   };
+  const authServiceMock = { account: vi.fn(() => ({ actorUserId: 'user-1' })) };
 
   beforeEach(async () => {
     apiServiceMock.getSubmission.mockReturnValue(of(submission));
@@ -49,6 +52,7 @@ describe('SubmissionDetailComponent', () => {
       (_id, request) => of({ ...submission, status: request.targetStatus })
     );
     roleServiceMock.canTransition.mockReturnValue(true);
+    roleServiceMock.canWrite.mockReturnValue(false);
 
     await TestBed.configureTestingModule({
       imports: [SubmissionDetailComponent],
@@ -58,7 +62,8 @@ describe('SubmissionDetailComponent', () => {
           useValue: { snapshot: { paramMap: { get: () => submission.id } } }
         },
         { provide: WorkLedgerApiService, useValue: apiServiceMock },
-        { provide: RoleService, useValue: roleServiceMock }
+        { provide: RoleService, useValue: roleServiceMock },
+        { provide: AuthService, useValue: authServiceMock }
       ]
     }).compileComponents();
   });
@@ -118,5 +123,24 @@ describe('SubmissionDetailComponent', () => {
     expect(component.getAvailableTransitions()).toEqual([]);
     component.transitionTo(SubmissionStatus.Submitted);
     expect(apiServiceMock.transitionSubmission).not.toHaveBeenCalled();
+  });
+
+  it('lets a writer submit only their own draft', () => {
+    roleServiceMock.canTransition.mockReturnValue(false);
+    roleServiceMock.canWrite.mockReturnValue(true);
+    const fixture = TestBed.createComponent(SubmissionDetailComponent);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.getAvailableTransitions()[0]?.targetStatus).toBe(SubmissionStatus.Submitted);
+    fixture.componentInstance.submission = { ...submission, createdByUserId: 'someone-else' };
+    expect(fixture.componentInstance.getAvailableTransitions()).toEqual([]);
+  });
+
+  it('distinguishes an audit loading failure from an empty history', () => {
+    apiServiceMock.getSubmissionAudit.mockReturnValueOnce(throwError(() => new Error('unavailable')));
+    const fixture = TestBed.createComponent(SubmissionDetailComponent);
+    fixture.detectChanges();
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('Could not load the activity timeline');
+    expect(text).not.toContain('No activity recorded yet');
   });
 });

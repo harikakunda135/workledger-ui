@@ -25,10 +25,10 @@
     (templateChanged)="createError = null">
   </app-submission-create-form>
 
-  <section class="summary-row" *ngIf="!showCreateForm">
+  <section class="summary-row" *ngIf="!showCreateForm && !loading && !error">
     <article><span>All records</span><strong>{{ submissions.length }}</strong></article>
     <article><span>Needs review</span><strong class="amber">{{ awaitingReviewCount() }}</strong></article>
-    <article><span>Approval rate</span><strong class="green">86%</strong></article>
+    <article><span>Approval rate (decided)</span><strong class="green">{{ approvalRate() === null ? '—' : approvalRate() + '%' }}</strong></article>
   </section>
 
   <section class="records-panel">
@@ -41,6 +41,7 @@
         <span>Status</span>
         <select [(ngModel)]="selectedStatus">
           <option value="all">All statuses</option>
+          <option value="pending">Awaiting review</option>
           <option [value]="SubmissionStatus.Draft">Draft</option>
           <option [value]="SubmissionStatus.Submitted">Submitted</option>
           <option [value]="SubmissionStatus.InReview">In review</option>

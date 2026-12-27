@@ -1,29 +1,25 @@
 import { Routes } from '@angular/router';
-import { HomeComponent } from './pages/home/home.component';
-import { TemplatesComponent } from './pages/templates/templates.component';
-import { SubmissionsComponent } from './pages/submissions/submissions.component';
-import { SubmissionDetailComponent } from './pages/submission-detail/submission-detail.component';
 import { authGuard } from './core/auth.guard';
 import { adminGuard } from './core/admin.guard';
 
 export const routes: Routes = [
   {
     path: '',
-    component: HomeComponent
+    loadComponent: () => import('./pages/home/home.component').then(module => module.HomeComponent)
   },
   {
     path: 'templates',
-    component: TemplatesComponent,
+    loadComponent: () => import('./pages/templates/templates.component').then(module => module.TemplatesComponent),
     canActivate: [authGuard, adminGuard]
   },
   {
     path: 'submissions',
-    component: SubmissionsComponent,
+    loadComponent: () => import('./pages/submissions/submissions.component').then(module => module.SubmissionsComponent),
     canActivate: [authGuard]
   },
   {
     path: 'submissions/:id',
-    component: SubmissionDetailComponent,
+    loadComponent: () => import('./pages/submission-detail/submission-detail.component').then(module => module.SubmissionDetailComponent),
     canActivate: [authGuard]
   },
   {

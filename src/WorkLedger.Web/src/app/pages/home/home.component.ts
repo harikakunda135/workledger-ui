@@ -1,24 +1,27 @@
-import { Component, ChangeDetectorRef, OnInit } from '@angular/core';
+import { Component, ChangeDetectorRef, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { forkJoin, Subscription } from 'rxjs';
 import { AppIconComponent } from '../../components/app-icon/app-icon.component';
 import { RoleService } from '../../services/role.service';
 import { AuthService } from '../../services/auth.service';
 import { WorkLedgerApiService } from '../../services/workledger-api.service';
 import { SubmissionResponse, SubmissionStatus, TemplateResponse } from '../../core/models';
+import { LandingComponent } from './landing.component';
 
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [CommonModule, RouterLink, AppIconComponent],
+  imports: [CommonModule, RouterLink, AppIconComponent, LandingComponent],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss'
 })
-export class HomeComponent implements OnInit {
+export class HomeComponent {
   submissions: SubmissionResponse[] = [];
   templates: TemplateResponse[] = [];
   loading = false;
+  error: string | null = null;
+  private dashboardRequest?: Subscription;
   SubmissionStatus = SubmissionStatus;
 
   constructor(
@@ -26,12 +29,18 @@ export class HomeComponent implements OnInit {
     public authService: AuthService,
     private apiService: WorkLedgerApiService,
     private cdr: ChangeDetectorRef
-  ) {}
-
-  ngOnInit(): void {
-    if (this.authService.isAuthenticated()) {
-      this.loadDashboard();
-    }
+  ) {
+    effect((onCleanup) => {
+      if (this.authService.isAuthenticated()) {
+        this.loadDashboard();
+        onCleanup(() => this.dashboardRequest?.unsubscribe());
+      } else {
+        this.submissions = [];
+        this.templates = [];
+        this.error = null;
+        this.loading = false;
+      }
+    });
   }
 
   login(): void {
@@ -41,7 +50,6 @@ export class HomeComponent implements OnInit {
   enterDemo(): void {
     this.authService.enterDemo();
     this.roleService.updateRoles();
-    this.loadDashboard();
   }
 
   statusCount(status: SubmissionStatus): number {
@@ -96,9 +104,11 @@ export class HomeComponent implements OnInit {
     }[status] ?? '';
   }
 
-  private loadDashboard(): void {
+  loadDashboard(): void {
+    this.dashboardRequest?.unsubscribe();
     this.loading = true;
-    forkJoin({
+    this.error = null;
+    this.dashboardRequest = forkJoin({
       submissions: this.apiService.getSubmissions(),
       templates: this.apiService.getTemplates()
     }).subscribe({
@@ -109,6 +119,7 @@ export class HomeComponent implements OnInit {
         this.cdr.detectChanges();
       },
       error: () => {
+        this.error = 'Could not load the dashboard. Please try again.';
         this.loading = false;
         this.cdr.detectChanges();
       }

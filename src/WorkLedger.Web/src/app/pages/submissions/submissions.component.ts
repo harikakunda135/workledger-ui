@@ -43,6 +43,10 @@ export class SubmissionsComponent implements OnInit {
     this.loadSubmissions();
     this.loadTemplates();
     this.route.queryParamMap.subscribe(params => {
+      const status = params.get('status');
+      this.selectedStatus = status && (status === 'pending' || ['0', '1', '2', '3', '4'].includes(status))
+        ? status
+        : 'all';
       if (params.get('create') === 'true') {
         this.openCreateForm();
       }
@@ -132,11 +136,19 @@ export class SubmissionsComponent implements OnInit {
     ).length;
   }
 
+  approvalRate(): number | null {
+    const approved = this.submissions.filter(item => item.status === SubmissionStatus.Approved).length;
+    const decided = approved + this.submissions.filter(item => item.status === SubmissionStatus.Rejected).length;
+    return decided ? Math.round(approved * 100 / decided) : null;
+  }
+
   visibleSubmissions(): SubmissionResponse[] {
     const term = this.searchTerm.trim().toLowerCase();
     return this.submissions.filter(submission => {
       const statusMatches = this.selectedStatus === 'all'
-        || submission.status === Number(this.selectedStatus);
+        || (this.selectedStatus === 'pending'
+          ? submission.status === SubmissionStatus.Submitted || submission.status === SubmissionStatus.InReview
+          : submission.status === Number(this.selectedStatus));
       const searchable = [
         submission.id,
         submission.createdByEmail,

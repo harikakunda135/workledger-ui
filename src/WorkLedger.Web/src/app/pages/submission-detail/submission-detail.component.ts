@@ -5,6 +5,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { WorkLedgerApiService } from '../../services/workledger-api.service';
 import { RoleService } from '../../services/role.service';
 import { AppIconComponent } from '../../components/app-icon/app-icon.component';
+import { AuthService } from '../../services/auth.service';
 import {
   AuditEventResponse,
   SubmissionResponse,
@@ -39,12 +40,15 @@ export class SubmissionDetailComponent implements OnInit {
   transitioningTo: SubmissionStatus | null = null;
   transitionError: string | null = null;
   transitionReason = '';
+  auditError: string | null = null;
+  auditLoading = false;
   SubmissionStatus = SubmissionStatus;
 
   constructor(
     private route: ActivatedRoute,
     private apiService: WorkLedgerApiService,
     public roleService: RoleService,
+    private authService: AuthService,
     private cdr: ChangeDetectorRef
   ) {}
 
@@ -76,12 +80,19 @@ export class SubmissionDetailComponent implements OnInit {
   }
 
   loadAuditEvents(id: string): void {
+    this.auditError = null;
+    this.auditLoading = true;
     this.apiService.getSubmissionAudit(id).subscribe({
       next: (data) => {
         this.auditEvents = data;
+        this.auditLoading = false;
         this.cdr.detectChanges();
       },
-      error: () => undefined
+      error: () => {
+        this.auditError = 'Could not load the activity timeline.';
+        this.auditLoading = false;
+        this.cdr.detectChanges();
+      }
     });
   }
 
@@ -93,7 +104,14 @@ export class SubmissionDetailComponent implements OnInit {
   }
 
   getAvailableTransitions(): WorkflowAction[] {
-    if (!this.submission || !this.roleService.canTransition()) {
+    if (!this.submission) {
+      return [];
+    }
+
+    const canReview = this.roleService.canTransition();
+    const canSubmitOwnDraft = this.roleService.canWrite()
+      && this.authService.account()?.actorUserId === this.submission.createdByUserId;
+    if (!canReview && !(this.submission.status === SubmissionStatus.Draft && canSubmitOwnDraft)) {
       return [];
     }
 
@@ -172,6 +190,21 @@ export class SubmissionDetailComponent implements OnInit {
     return action;
   }
 
+  auditSummary(event: AuditEventResponse): string | null {
+    if (!event.summaryJson) return null;
+    try {
+      const summary = JSON.parse(event.summaryJson) as Record<string, unknown>;
+      const from = summary['From'] ?? summary['from'];
+      const to = summary['To'] ?? summary['to'];
+      const reason = summary['Reason'] ?? summary['reason'];
+      return [
+        typeof from === 'string' && typeof to === 'string' ? `${from} → ${to}` : '',
+        typeof reason === 'string' ? reason : ''
+      ].filter(Boolean).join(' · ') || null;
+    } catch {
+      return null;
+    }
+  }
   getStatusClass(status: SubmissionStatus): string {
     switch (status) {
       case SubmissionStatus.Draft:

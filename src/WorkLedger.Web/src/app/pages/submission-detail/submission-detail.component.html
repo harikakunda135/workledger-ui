@@ -34,11 +34,15 @@
         <section class="panel history-panel">
           <div class="panel-heading"><div><h2>Activity timeline</h2><p>A complete record of every workflow action.</p></div></div>
           <div class="timeline">
-            <div *ngFor="let event of auditEvents; let last = last" class="timeline-item">
-              <span class="timeline-marker" [class.complete]="!last"><app-icon name="check"></app-icon></span>
-              <div><strong>{{ formatAuditAction(event.action) }}</strong><p>{{ event.actorUserId }}</p><small>{{ event.occurredAt | date: 'MMM d, y · h:mm a' }}</small></div>
-            </div>
-            <div *ngIf="auditEvents.length === 0" class="timeline-empty">No activity recorded yet.</div>
+            <ng-container *ngIf="!auditLoading && !auditError">
+              <div *ngFor="let event of auditEvents; let last = last" class="timeline-item">
+                <span class="timeline-marker" [class.complete]="!last"><app-icon name="check"></app-icon></span>
+                <div><strong>{{ formatAuditAction(event.action) }}</strong><p>{{ event.actorUserId }}</p><p *ngIf="auditSummary(event)">{{ auditSummary(event) }}</p><small>{{ event.occurredAt | date: 'MMM d, y · h:mm a' }}</small></div>
+              </div>
+            </ng-container>
+            <p *ngIf="auditLoading" role="status">Loading activity...</p>
+            <div *ngIf="auditError" role="alert">{{ auditError }} <button class="button secondary" type="button" (click)="loadAuditEvents(submission.id)">Retry</button></div>
+            <div *ngIf="!auditLoading && !auditError && auditEvents.length === 0" class="timeline-empty">No activity recorded yet.</div>
           </div>
         </section>
       </main>

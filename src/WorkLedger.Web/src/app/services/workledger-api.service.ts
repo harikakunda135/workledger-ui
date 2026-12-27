@@ -79,6 +79,8 @@ export class WorkLedgerApiService {
   ];
 
   private demoSubmissions: SubmissionResponse[] = this.createDemoSubmissions();
+  private nextDemoAuditId = 1;
+  private demoAuditEvents: AuditEventResponse[] = this.createDemoAuditEvents();
 
   constructor(
     private readonly http: HttpClient,
@@ -195,38 +197,9 @@ export class WorkLedgerApiService {
 
   getSubmissionAudit(id: string): Observable<AuditEventResponse[]> {
     if (this.authService.isDemoMode()) {
-      return of([
-        {
-          id: 1,
-          tenantId: 'tenant-1',
-          entityType: 'Submission',
-          entityId: id,
-          action: 'Created',
-          actorUserId: 'user-123',
-          summaryJson: JSON.stringify({ status: 'Draft' }),
-          occurredAt: new Date(Date.now() - 86400000).toISOString()
-        },
-        {
-          id: 2,
-          tenantId: 'tenant-1',
-          entityType: 'Submission',
-          entityId: id,
-          action: 'Submitted',
-          actorUserId: 'user-123',
-          summaryJson: JSON.stringify({ status: 'Submitted', reason: 'Ready for review' }),
-          occurredAt: new Date(Date.now() - 43200000).toISOString()
-        },
-        {
-          id: 3,
-          tenantId: 'tenant-1',
-          entityType: 'Submission',
-          entityId: id,
-          action: 'StatusChanged',
-          actorUserId: 'reviewer-456',
-          summaryJson: JSON.stringify({ from: 'Submitted', to: 'InReview' }),
-          occurredAt: new Date(Date.now() - 3600000).toISOString()
-        }
-      ]).pipe(delay(300));
+      return of(this.demoAuditEvents.filter(event => event.entityId === id)
+        .sort((left, right) => right.occurredAt.localeCompare(left.occurredAt) || right.id - left.id)
+        .map(event => ({ ...event }))).pipe(delay(300));
     }
     const headers = this.getHeaders();
     return this.http.get<AuditEventResponse[]>(`${this.apiBaseUrl}/api/submissions/${id}/audit`, { headers }).pipe(
@@ -248,6 +221,7 @@ export class WorkLedgerApiService {
         updatedAt: new Date().toISOString()
       };
       this.demoSubmissions = [submission, ...this.demoSubmissions];
+      this.recordDemoAudit(submission, 'Created', submission.createdByUserId, { status: 'Draft' });
       return of({ ...submission }).pipe(delay(500));
     }
     let headers = this.getHeaders();
@@ -264,8 +238,22 @@ export class WorkLedgerApiService {
       if (!current) {
         return throwError(() => ({ status: 404, message: 'Submission not found' }));
       }
+      const allowed: Partial<Record<number, SubmissionStatus[]>> = {
+        [SubmissionStatus.Draft]: [SubmissionStatus.Submitted],
+        [SubmissionStatus.Submitted]: [SubmissionStatus.InReview, SubmissionStatus.Rejected],
+        [SubmissionStatus.InReview]: [SubmissionStatus.Approved, SubmissionStatus.Rejected],
+        [SubmissionStatus.Rejected]: [SubmissionStatus.Draft]
+      };
+      if (!allowed[current.status]?.includes(request.targetStatus)) {
+        return throwError(() => ({ status: 409, message: 'Invalid workflow transition.' }));
+      }
       const updated = { ...current, status: request.targetStatus, updatedAt: new Date().toISOString() };
       this.demoSubmissions = this.demoSubmissions.map(item => item.id === id ? updated : item);
+      this.recordDemoAudit(updated, 'Transitioned', this.authService.account()?.actorUserId ?? 'demo-user', {
+        from: SubmissionStatus[current.status],
+        to: SubmissionStatus[request.targetStatus],
+        reason: request.reason
+      });
       return of({ ...updated }).pipe(delay(400));
     }
     const headers = this.getHeaders();
@@ -323,13 +311,55 @@ export class WorkLedgerApiService {
       id,
       tenantId: 'tenant-1',
       templateId,
-      createdByUserId: `user-${index + 1}`,
+      createdByUserId: email === 'demo@example.com' ? 'user-123' : `user-${index + 1}`,
       createdByEmail: email,
       status,
       payloadJson: JSON.stringify(payload),
       createdAt: new Date(now - (index + 1) * 43200000).toISOString(),
       updatedAt: new Date(now - (index + 1) * 3600000).toISOString()
     }));
+  }
+
+  private createDemoAuditEvents(): AuditEventResponse[] {
+    const events: AuditEventResponse[] = [];
+    for (const submission of this.demoSubmissions) {
+      events.push({
+        id: this.nextDemoAuditId++, tenantId: submission.tenantId, entityType: 'Submission',
+        entityId: submission.id, action: 'Created', actorUserId: submission.createdByUserId,
+        summaryJson: JSON.stringify({ status: 'Draft' }), occurredAt: submission.createdAt
+      });
+      const paths: Partial<Record<number, SubmissionStatus[]>> = {
+        [SubmissionStatus.Submitted]: [SubmissionStatus.Submitted],
+        [SubmissionStatus.InReview]: [SubmissionStatus.Submitted, SubmissionStatus.InReview],
+        [SubmissionStatus.Approved]: [SubmissionStatus.Submitted, SubmissionStatus.InReview, SubmissionStatus.Approved],
+        [SubmissionStatus.Rejected]: [SubmissionStatus.Submitted, SubmissionStatus.Rejected]
+      };
+      let previous = SubmissionStatus.Draft;
+      const steps = paths[submission.status] ?? [];
+      const start = Date.parse(submission.createdAt);
+      const end = Date.parse(submission.updatedAt);
+      steps.forEach((status, index) => {
+        events.push({
+          id: this.nextDemoAuditId++, tenantId: submission.tenantId, entityType: 'Submission',
+          entityId: submission.id, action: 'Transitioned',
+          actorUserId: index === 0 ? submission.createdByUserId : 'demo-reviewer',
+          summaryJson: JSON.stringify({ from: SubmissionStatus[previous], to: SubmissionStatus[status] }),
+          occurredAt: new Date(start + (end - start) * (index + 1) / steps.length).toISOString()
+        });
+        previous = status;
+      });
+    }
+    return events;
+  }
+
+  private recordDemoAudit(
+    submission: SubmissionResponse, action: string, actorUserId: string, summary: Record<string, unknown>
+  ): void {
+    this.demoAuditEvents.push({
+      id: this.nextDemoAuditId++, tenantId: submission.tenantId, entityType: 'Submission',
+      entityId: submission.id, action, actorUserId, summaryJson: JSON.stringify(summary),
+      occurredAt: submission.updatedAt
+    });
   }
 }
 

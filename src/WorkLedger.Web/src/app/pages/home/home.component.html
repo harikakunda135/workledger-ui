@@ -1,61 +1,5 @@
-<ng-container *ngIf="!authService.isAuthenticated(); else dashboard">
-  <div class="landing">
-    <section class="hero">
-      <div class="hero-copy">
-        <span class="eyebrow"><app-icon name="sparkle"></app-icon> Workflows, without the busywork</span>
-        <h1>Move work forward.<br><span>Keep every decision clear.</span></h1>
-        <p>FlowLedger brings timesheets, requests, approvals, and audit history into one secure workspace.</p>
-        <div class="hero-actions">
-          <button class="button primary large" (click)="enterDemo()">
-            Explore the live demo <app-icon name="arrow"></app-icon>
-          </button>
-          <button class="button ghost large" (click)="login()">Sign in with Microsoft</button>
-        </div>
-        <div class="trust-row">
-          <span><app-icon name="check"></app-icon> Role-based access</span>
-          <span><app-icon name="check"></app-icon> Complete audit trail</span>
-          <span><app-icon name="check"></app-icon> Entra ID secured</span>
-        </div>
-      </div>
-
-      <div class="product-preview" aria-label="FlowLedger product preview">
-        <div class="preview-window">
-          <div class="window-bar"><i></i><i></i><i></i><span>Weekly timesheet</span></div>
-          <div class="preview-body">
-            <div class="preview-heading">
-              <div><small>DECEMBER 15–21</small><h3>40 hours logged</h3></div>
-              <span class="mini-status">Ready to submit</span>
-            </div>
-            <div class="week-grid">
-              <div *ngFor="let day of ['Mon','Tue','Wed','Thu','Fri']"><span>{{day}}</span><b>8h</b><i></i></div>
-            </div>
-            <div class="preview-project">
-              <span class="project-icon">N</span>
-              <div><strong>Northwind modernization</strong><small>Client project · Billable</small></div>
-              <b>32h</b>
-            </div>
-            <div class="preview-project">
-              <span class="project-icon purple">I</span>
-              <div><strong>Internal operations</strong><small>Planning and reviews</small></div>
-              <b>8h</b>
-            </div>
-            <button class="button primary preview-button">Submit for approval <app-icon name="arrow"></app-icon></button>
-          </div>
-          <div class="approval-float">
-            <span class="approval-icon"><app-icon name="check"></app-icon></span>
-            <div><strong>Timesheet approved</strong><small>by Alex Morgan · just now</small></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="feature-strip">
-      <div><span class="feature-icon"><app-icon name="clock"></app-icon></span><h3>Simple time capture</h3><p>Log a full week in minutes and submit it with confidence.</p></div>
-      <div><span class="feature-icon"><app-icon name="check"></app-icon></span><h3>Fast approvals</h3><p>Reviewers see the context, hours, and decision history in one place.</p></div>
-      <div><span class="feature-icon"><app-icon name="file"></app-icon></span><h3>Auditable by default</h3><p>Every request and transition leaves a reliable activity trail.</p></div>
-    </section>
-  </div>
-</ng-container>
+<app-landing *ngIf="!authService.isAuthenticated(); else dashboard"
+  (demoRequested)="enterDemo()" (loginRequested)="login()"></app-landing>
 
 <ng-template #dashboard>
   <div class="dashboard">
@@ -70,6 +14,11 @@
       </a>
     </section>
 
+    <div *ngIf="loading" class="panel panel-empty" role="status">Loading dashboard...</div>
+    <div *ngIf="error" class="panel panel-empty" role="alert">
+      <p>{{ error }}</p><button class="button secondary" type="button" (click)="loadDashboard()">Retry</button>
+    </div>
+    <ng-container *ngIf="!loading && !error">
     <section class="metric-grid">
       <article class="metric-card">
         <span class="metric-icon blue"><app-icon name="file"></app-icon></span>
@@ -81,11 +30,11 @@
       </article>
       <article class="metric-card">
         <span class="metric-icon green"><app-icon name="check"></app-icon></span>
-        <div><span>Approved</span><strong>{{ statusCount(SubmissionStatus.Approved) }}</strong><small>Completed this cycle</small></div>
+        <div><span>Approved</span><strong>{{ statusCount(SubmissionStatus.Approved) }}</strong><small>All recorded submissions</small></div>
       </article>
       <article class="metric-card">
         <span class="metric-icon purple"><app-icon name="trend"></app-icon></span>
-        <div><span>Hours recorded</span><strong>{{ totalHours() }}</strong><small>Across submitted timesheets</small></div>
+        <div><span>Hours recorded</span><strong>{{ totalHours() }}</strong><small>Across all recorded timesheets</small></div>
       </article>
     </section>
 
@@ -111,16 +60,16 @@
       </article>
 
       <article class="panel activity-panel">
-        <div class="panel-heading"><div><h2>Weekly activity</h2><p>Submission volume over the last 5 days.</p></div></div>
-        <div class="chart" aria-label="Weekly submission activity chart">
-          <div class="chart-row"><span>Mon</span><i><b style="width: 42%"></b></i><strong>4</strong></div>
-          <div class="chart-row"><span>Tue</span><i><b style="width: 68%"></b></i><strong>7</strong></div>
-          <div class="chart-row"><span>Wed</span><i><b style="width: 50%"></b></i><strong>5</strong></div>
-          <div class="chart-row"><span>Thu</span><i><b style="width: 85%"></b></i><strong>9</strong></div>
-          <div class="chart-row"><span>Fri</span><i><b style="width: 58%"></b></i><strong>6</strong></div>
+        <div class="panel-heading"><div><h2>Submission status</h2><p>Current totals across all submissions.</p></div></div>
+        <div class="chart" aria-label="Current submission status totals">
+          <div>Draft: {{ statusCount(SubmissionStatus.Draft) }}</div>
+          <div>Submitted: {{ statusCount(SubmissionStatus.Submitted) }}</div>
+          <div>In review: {{ statusCount(SubmissionStatus.InReview) }}</div>
+          <div>Approved: {{ statusCount(SubmissionStatus.Approved) }}</div>
+          <div>Changes requested: {{ statusCount(SubmissionStatus.Rejected) }}</div>
         </div>
-        <div class="chart-note"><app-icon name="trend"></app-icon><span><strong>18% faster</strong> review turnaround this week</span></div>
       </article>
     </section>
+    </ng-container>
   </div>
 </ng-template>

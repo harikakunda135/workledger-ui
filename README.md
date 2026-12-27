@@ -46,3 +46,10 @@ npm run build
 Use Microsoft sign-in for API access. Demo mode uses fictional session data and
 does not authenticate API requests. Authentication and API endpoint settings
 are maintained in the application's core configuration.
+
+## Review skill
+
+The repository includes an interview-focused review skill at
+`.github/skills/interview-demo-review/SKILL.md`. It evaluates correctness, demo
+isolation, accessibility, structure, and explainability while avoiding
+unnecessary enterprise complexity.
