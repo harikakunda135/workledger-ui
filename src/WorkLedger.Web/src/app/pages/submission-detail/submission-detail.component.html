@@ -1,109 +1,86 @@
 <div class="submission-detail-container">
-  <a routerLink="/submissions" class="btn-back">← Back to Submissions</a>
+  <a routerLink="/submissions" class="btn-back"><span>←</span> Back to submissions</a>
 
-  <div *ngIf="loading" class="loading-state">
-    <p>Loading submission...</p>
-  </div>
-
+  <div *ngIf="loading" class="loading-state"><i></i><i></i><i></i></div>
   <div *ngIf="error" class="error-state">
-    <p class="error-message">{{ error }}</p>
-    <button class="btn btn-secondary" (click)="retry()">Retry</button>
+    <strong>Unable to load this submission</strong><p>{{ error }}</p>
+    <button class="button secondary" (click)="retry()">Try again</button>
   </div>
 
-  <div *ngIf="!loading && submission" class="submission-view">
-    <div class="submission-header">
-      <h1>Submission Details</h1>
-      <div class="submission-id">{{ submission.id | slice: 0: 8 }}...</div>
+  <ng-container *ngIf="!loading && submission">
+    <header class="detail-header">
+      <div class="record-type"><app-icon name="clock"></app-icon></div>
+      <div class="header-copy">
+        <span class="eyebrow">Submission {{ submission.id }}</span>
+        <h1>{{ getSubmissionTitle() }}</h1>
+        <p>Submitted by {{ submission.createdByEmail || submission.createdByUserId }}</p>
+        <small *ngIf="!submission.createdByEmail">Email unavailable for this record</small>
+      </div>
+      <span class="status-badge" [class]="getStatusClass(submission.status)"><i></i>{{ getStatusLabel(submission.status) }}</span>
+    </header>
+
+    <div class="detail-layout">
+      <main class="detail-main">
+        <section class="panel request-panel">
+          <div class="panel-heading"><div><h2>Request information</h2><p>Details captured when this submission was created.</p></div></div>
+          <div *ngIf="payloadFields.length > 0" class="info-grid">
+            <div *ngFor="let field of payloadFields" class="info-item" [class.wide]="field.label === 'Notes' || field.label === 'Business Purpose'">
+              <label>{{ field.label }}</label><strong>{{ field.value }}</strong>
+            </div>
+          </div>
+          <p *ngIf="payloadError" class="payload-error" role="alert">{{ payloadError }}</p>
+        </section>
+
+        <section class="panel history-panel">
+          <div class="panel-heading"><div><h2>Activity timeline</h2><p>A complete record of every workflow action.</p></div></div>
+          <div class="timeline">
+            <div *ngFor="let event of auditEvents; let last = last" class="timeline-item">
+              <span class="timeline-marker" [class.complete]="!last"><app-icon name="check"></app-icon></span>
+              <div><strong>{{ formatAuditAction(event.action) }}</strong><p>{{ event.actorUserId }}</p><small>{{ event.occurredAt | date: 'MMM d, y · h:mm a' }}</small></div>
+            </div>
+            <div *ngIf="auditEvents.length === 0" class="timeline-empty">No activity recorded yet.</div>
+          </div>
+        </section>
+      </main>
+
+      <aside class="detail-aside">
+        <section class="panel decision-card" *ngIf="getAvailableTransitions().length > 0">
+          <span class="decision-icon"><app-icon name="check"></app-icon></span>
+          <h2>Review this request</h2>
+          <p>Confirm the details and choose the next workflow step.</p>
+          <label class="reason-field">Comment <span>Optional</span>
+            <textarea
+              name="transitionReason"
+              [(ngModel)]="transitionReason"
+              rows="4"
+              placeholder="Add context for the submitter..."
+              [disabled]="transitioningTo !== null">
+            </textarea>
+          </label>
+          <p *ngIf="transitionError" class="transition-error" role="alert">{{ transitionError }}</p>
+          <div class="action-buttons">
+            <button
+              *ngFor="let action of getAvailableTransitions()"
+              class="button"
+              [class.primary]="action.targetStatus === SubmissionStatus.Approved || action.targetStatus === SubmissionStatus.Submitted || action.targetStatus === SubmissionStatus.InReview"
+              [class.ghost]="action.targetStatus === SubmissionStatus.Rejected || action.targetStatus === SubmissionStatus.Draft"
+              type="button"
+              (click)="transitionTo(action.targetStatus)"
+              [disabled]="transitioningTo !== null">
+              {{ transitioningTo === action.targetStatus ? 'Updating...' : action.label }}
+            </button>
+          </div>
+        </section>
+
+        <section class="panel metadata-card">
+          <h3>Record details</h3>
+          <dl>
+            <div><dt>Created</dt><dd>{{ submission.createdAt | date: 'medium' }}</dd></div>
+            <div><dt>Last updated</dt><dd>{{ submission.updatedAt | date: 'medium' }}</dd></div>
+            <div><dt>Reference</dt><dd class="reference">{{ submission.id }}</dd></div>
+          </dl>
+        </section>
+      </aside>
     </div>
-
-    <div class="submission-content">
-      <div class="info-section">
-        <h2>Information</h2>
-        <div class="info-grid">
-          <div class="info-item">
-            <label>Status</label>
-            <span class="status-badge" [class]="getStatusClass(submission.status)">
-              {{ getStatusLabel(submission.status) }}
-            </span>
-          </div>
-          <div class="info-item">
-            <label>Created By</label>
-            <span>{{ submission.createdByEmail || submission.createdByUserId }}</span>
-            <small *ngIf="!submission.createdByEmail">Email unavailable for this record</small>
-          </div>
-          <div class="info-item">
-            <label>Created At</label>
-            <span>{{ submission.createdAt | date: 'full' }}</span>
-          </div>
-          <div class="info-item">
-            <label>Updated At</label>
-            <span>{{ submission.updatedAt | date: 'full' }}</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="payload-section">
-        <h2>Submission Data</h2>
-        <div *ngIf="payloadFields.length > 0" class="info-grid">
-          <div *ngFor="let field of payloadFields" class="info-item payload-item">
-            <label>{{ field.label }}</label>
-            <span>{{ field.value }}</span>
-          </div>
-        </div>
-        <p *ngIf="payloadError" class="no-payload-data" role="alert">
-          {{ payloadError }}
-        </p>
-        <p *ngIf="!payloadError && payloadFields.length === 0" class="no-payload-data">
-          No submission data is available.
-        </p>
-      </div>
-
-      <div *ngIf="auditEvents.length > 0" class="audit-section">
-        <h2>Audit History</h2>
-        <table class="audit-table">
-          <thead>
-            <tr>
-              <th>Action</th>
-              <th>Actor</th>
-              <th>Occurred At</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let event of auditEvents">
-              <td>{{ event.action }}</td>
-              <td>{{ event.actorUserId }}</td>
-              <td>{{ event.occurredAt | date: 'short' }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div *ngIf="getAvailableTransitions().length > 0" class="actions-section">
-        <h2>Workflow Actions</h2>
-        <p>Available transitions depend on this submission's status and your role.</p>
-        <label class="reason-field">
-          Reason (optional)
-          <textarea
-            name="transitionReason"
-            [(ngModel)]="transitionReason"
-            rows="3"
-            [disabled]="transitioningTo !== null">
-          </textarea>
-        </label>
-        <p *ngIf="transitionError" class="transition-error" role="alert">
-          {{ transitionError }}
-        </p>
-        <div class="action-buttons">
-          <button
-            *ngFor="let action of getAvailableTransitions()"
-            class="btn btn-primary"
-            type="button"
-            (click)="transitionTo(action.targetStatus)"
-            [disabled]="transitioningTo !== null">
-            {{ transitioningTo === action.targetStatus ? 'Updating...' : action.label }}
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
+  </ng-container>
 </div>

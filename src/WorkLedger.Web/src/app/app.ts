@@ -1,15 +1,16 @@
 import { Component } from '@angular/core';
-import { RouterOutlet, RouterLink } from '@angular/router';
+import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { RoleService } from './services/role.service';
 import { AuthService } from './services/auth.service';
+import { AppIconComponent } from './components/app-icon/app-icon.component';
 
 @Component({
   selector: 'app-root',
   templateUrl: './app.html',
   styleUrl: './app.scss',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, CommonModule]
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, CommonModule, AppIconComponent]
 })
 export class App {
   constructor(

@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { WorkLedgerApiService } from '../../services/workledger-api.service';
 import { RoleService } from '../../services/role.service';
+import { AppIconComponent } from '../../components/app-icon/app-icon.component';
 import {
   AuditEventResponse,
   SubmissionResponse,
@@ -24,7 +25,7 @@ interface WorkflowAction {
 @Component({
   selector: 'app-submission-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, AppIconComponent],
   templateUrl: './submission-detail.component.html',
   styleUrl: './submission-detail.component.scss'
 })
@@ -56,20 +57,17 @@ export class SubmissionDetailComponent implements OnInit {
   }
 
   loadSubmission(id: string): void {
-    console.log('loadSubmission called with id:', id);
     this.loading = true;
     this.error = null;
 
     this.apiService.getSubmission(id).subscribe({
       next: (data) => {
-        console.log('Got submission from API:', data);
         this.submission = data;
         this.setSubmissionData(data.payloadJson);
         this.loading = false;
         this.cdr.detectChanges();
       },
       error: (err) => {
-        console.error('Error loading submission:', err);
         this.error = err.message || 'Failed to load submission';
         this.loading = false;
         this.cdr.detectChanges();
@@ -78,16 +76,12 @@ export class SubmissionDetailComponent implements OnInit {
   }
 
   loadAuditEvents(id: string): void {
-    console.log('loadAuditEvents called with id:', id);
     this.apiService.getSubmissionAudit(id).subscribe({
       next: (data) => {
-        console.log('Got audit events from API:', data);
         this.auditEvents = data;
         this.cdr.detectChanges();
       },
-      error: (err) => {
-        console.warn('Failed to load audit events:', err);
-      }
+      error: () => undefined
     });
   }
 
@@ -158,7 +152,24 @@ export class SubmissionDetailComponent implements OnInit {
   }
 
   getStatusLabel(status: SubmissionStatus): string {
-    return SubmissionStatus[status];
+    return {
+      [SubmissionStatus.Draft]: 'Draft',
+      [SubmissionStatus.Submitted]: 'Awaiting review',
+      [SubmissionStatus.InReview]: 'In review',
+      [SubmissionStatus.Approved]: 'Approved',
+      [SubmissionStatus.Rejected]: 'Changes requested'
+    }[status] ?? 'Unknown';
+  }
+
+  getSubmissionTitle(): string {
+    const type = this.payloadFields.find(field => field.label === 'Project')?.value;
+    const hours = this.payloadFields.find(field => field.label === 'Total Hours')?.value;
+    return type ? `${type} · ${hours} hours` : 'Submission details';
+  }
+
+  formatAuditAction(action: string): string {
+    if (action === 'StatusChanged') return 'Status updated';
+    return action;
   }
 
   getStatusClass(status: SubmissionStatus): string {

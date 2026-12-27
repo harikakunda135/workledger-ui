@@ -1,172 +1,75 @@
-.submissions-container {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 2rem;
+.submissions-container { max-width: 1380px; margin: auto; padding: 34px; }
+.page-header { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 24px; }
+.eyebrow { display: block; margin-bottom: 5px; color: #175cd3; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.page-header h1 { font-size: 28px; letter-spacing: -.035em; }
+.page-header p { margin-top: 6px; color: #667085; }
+.plus { font-size: 20px; font-weight: 400; line-height: 1; }
 
-  .header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 2rem;
+.summary-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 18px; }
+.summary-row article { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; background: white; border: 1px solid var(--border); border-radius: 11px; }
+.summary-row span { color: #667085; font-size: 12px; }
+.summary-row strong { font-size: 20px; }
+.summary-row strong.amber { color: #b54708; }
+.summary-row strong.green { color: #067647; }
 
-    h1 {
-      font-size: 2rem;
-      margin: 0;
-    }
-  }
-}
+.records-panel { overflow: hidden; background: white; border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 1px 2px rgba(16,24,40,.03); }
+.toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 20px; border-bottom: 1px solid var(--border); }
+.search-box { position: relative; display: block; width: min(420px, 60%); }
+.search-box span { position: absolute; top: 9px; left: 12px; color: #667085; font-size: 20px; }
+.search-box input { padding-left: 38px; background: #f9fafb; }
+.filter-box { display: flex; align-items: center; gap: 8px; }
+.filter-box span { color: #667085; font-size: 11px; font-weight: 600; }
+.filter-box select { width: 160px; padding: 9px 12px; }
 
-.loading-state, .error-state, .empty-state {
-  text-align: center;
-  padding: 2rem;
-  background: #f8f9fa;
-  border-radius: 8px;
-  margin-bottom: 2rem;
+.submissions-table { overflow-x: auto; }
+table { width: 100%; min-width: 850px; border-collapse: collapse; }
+th { padding: 11px 20px; color: #667085; background: #f9fafb; border-bottom: 1px solid var(--border); font-size: 10px; font-weight: 700; letter-spacing: .06em; text-align: left; text-transform: uppercase; }
+td { padding: 15px 20px; border-bottom: 1px solid #f2f4f7; vertical-align: middle; }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover { background: #fcfcfd; }
+td > small, .owner-name + small { display: block; margin-top: 3px; color: #98a2b3; font-size: 10px; }
 
-  p {
-    font-size: 1.1rem;
-    margin-bottom: 1rem;
-  }
-}
+.submission-cell { display: flex; align-items: center; gap: 12px; }
+.type-mark { display: grid; place-items: center; width: 36px; height: 36px; color: #6941c6; background: #f4f3ff; border-radius: 9px; font-weight: 700; }
+.type-mark.timesheet { color: #175cd3; background: #eff4ff; }
+.submission-cell strong, .submission-cell small { display: block; }
+.submission-cell strong { font-size: 12px; }
+.submission-cell small { margin-top: 2px; color: #667085; font-size: 10px; }
+.hours-chip { display: inline-block; margin-top: 5px; padding: 2px 6px; color: #475467; background: #f2f4f7; border-radius: 4px; font-size: 9px; font-weight: 600; }
+.owner-name { font-size: 11px; }
+.created-date { color: #667085; font-size: 11px; white-space: nowrap; }
 
-.error-state {
-  background: #f8d7da;
-  border: 1px solid #f5c6cb;
+.status-badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 999px; font-size: 10px; font-weight: 700; white-space: nowrap; }
+.status-badge i { width: 6px; height: 6px; background: currentColor; border-radius: 50%; }
+.status-badge.draft { color: #475467; background: #f2f4f7; }
+.status-badge.submitted { color: #b54708; background: #fffaeb; }
+.status-badge.in-review { color: #175cd3; background: #eff4ff; }
+.status-badge.approved { color: #067647; background: #ecfdf3; }
+.status-badge.rejected { color: #b42318; background: #fef3f2; }
+.view-link { color: #175cd3; font-size: 11px; font-weight: 650; white-space: nowrap; }
 
-  .error-message {
-    color: #721c24;
-  }
-}
+.table-footer { padding: 13px 20px; color: #98a2b3; background: #fcfcfd; border-top: 1px solid var(--border); font-size: 10px; }
+.state-card { display: grid; place-items: center; min-height: 250px; padding: 40px; text-align: center; }
+.state-card p { margin: 6px 0 14px; color: #667085; }
+.empty-icon { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 12px; color: #039855; background: #ecfdf3; border-radius: 50%; font-size: 22px; }
+.empty-state h2 { font-size: 16px; }
+.error-state { color: #b42318; background: #fffbfa; }
+.skeleton-state { align-content: center; gap: 10px; }
+.skeleton-state i { display: block; width: 100%; height: 45px; background: #f2f4f7; border-radius: 8px; animation: pulse 1.2s infinite alternate; }
+@keyframes pulse { to { opacity: .45; } }
 
-.submissions-table {
-  background: white;
-  border-radius: 8px;
-  overflow: hidden;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  overflow-x: auto;
+:host ::ng-deep app-submission-create-form form { max-width: 760px; margin: 0 0 24px; padding: 26px; background: white; border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); }
+:host ::ng-deep app-submission-create-form label { margin-top: 14px; }
+:host ::ng-deep .form-actions { display: flex; gap: 10px; margin-top: 22px; }
+:host ::ng-deep .dependents-section { margin-top: 18px; }
+:host ::ng-deep .section-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+:host ::ng-deep .dependent-row { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 10px; margin-top: 10px; }
 
-  table {
-    width: 100%;
-    border-collapse: collapse;
-
-    thead {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      color: white;
-
-      th {
-        padding: 1rem;
-        text-align: left;
-        font-weight: 600;
-      }
-    }
-
-    tbody {
-      tr {
-        border-bottom: 1px solid #e0e0e0;
-        transition: background-color 0.2s;
-
-        &:hover {
-          background-color: #f8f9fa;
-        }
-
-        td {
-          padding: 1rem;
-        }
-      }
-    }
-  }
-}
-
-.status-badge {
-  display: inline-block;
-  padding: 0.5rem 1rem;
-  border-radius: 20px;
-  font-size: 0.85rem;
-  font-weight: 600;
-
-  &.draft {
-    background: #e0e0e0;
-    color: #424242;
-  }
-
-  &.submitted {
-    background: #fff3cd;
-    color: #856404;
-  }
-
-  &.in-review {
-    background: #cfe2ff;
-    color: #084298;
-  }
-
-  &.approved {
-    background: #d1e7dd;
-    color: #0f5132;
-  }
-
-  &.rejected {
-    background: #f8d7da;
-    color: #842029;
-  }
-}
-
-.btn-link {
-  color: #667eea;
-  text-decoration: none;
-  font-weight: 600;
-  cursor: pointer;
-
-  &:hover {
-    text-decoration: underline;
-  }
-}
-
-.btn {
-  padding: 0.75rem 1.5rem;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 1rem;
-  transition: all 0.3s ease;
-
-  &.btn-primary {
-    background: #667eea;
-    color: white;
-
-    &:hover {
-      background: #5568d3;
-      transform: translateY(-2px);
-    }
-  }
-
-  &.btn-secondary {
-    background: #6c757d;
-    color: white;
-
-    &:hover {
-      background: #5a6268;
-    }
-  }
-
-  &.btn-add {
-    padding: 0.6rem 1rem;
-    white-space: nowrap;
-  }
-
-  &.btn-remove {
-    padding: 0.75rem 1rem;
-    background: #f8d7da;
-    color: #842029;
-  }
-
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.65;
-  }
-}
-
-@media (max-width: 640px) {
-  .submissions-container {
-    padding: 1rem;
-  }
+@media (max-width: 760px) {
+  .submissions-container { padding: 22px 16px; }
+  .page-header { align-items: flex-start; flex-direction: column; }
+  .summary-row { grid-template-columns: 1fr; }
+  .toolbar { align-items: stretch; flex-direction: column; }
+  .search-box, .filter-box { width: 100%; }
+  .filter-box select { flex: 1; }
 }

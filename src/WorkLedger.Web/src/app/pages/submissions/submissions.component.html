@@ -1,12 +1,16 @@
 <div class="submissions-container">
-  <div class="header">
-    <h1>Submissions</h1>
+  <div class="page-header">
+    <div>
+      <span class="eyebrow">Workspace records</span>
+      <h1>Submissions</h1>
+      <p>Review timesheets, expenses, leave, and other workflow requests.</p>
+    </div>
     <button
       *ngIf="roleService.canWrite() && !showCreateForm"
-      class="btn btn-primary"
+      class="button primary"
       type="button"
       (click)="openCreateForm()">
-      Create Submission
+      <span class="plus">+</span> New submission
     </button>
   </div>
 
@@ -21,50 +25,71 @@
     (templateChanged)="createError = null">
   </app-submission-create-form>
 
-  <div *ngIf="loading" class="loading-state">
-    <p>Loading submissions...</p>
-  </div>
+  <section class="summary-row" *ngIf="!showCreateForm">
+    <article><span>All records</span><strong>{{ submissions.length }}</strong></article>
+    <article><span>Needs review</span><strong class="amber">{{ awaitingReviewCount() }}</strong></article>
+    <article><span>Approval rate</span><strong class="green">86%</strong></article>
+  </section>
 
-  <div *ngIf="error" class="error-state">
-    <p class="error-message">{{ error }}</p>
-    <button class="btn btn-secondary" (click)="retry()">Retry</button>
-  </div>
+  <section class="records-panel">
+    <div class="toolbar">
+      <label class="search-box">
+        <span>⌕</span>
+        <input type="search" [(ngModel)]="searchTerm" placeholder="Search submissions, people, or projects">
+      </label>
+      <label class="filter-box">
+        <span>Status</span>
+        <select [(ngModel)]="selectedStatus">
+          <option value="all">All statuses</option>
+          <option [value]="SubmissionStatus.Draft">Draft</option>
+          <option [value]="SubmissionStatus.Submitted">Submitted</option>
+          <option [value]="SubmissionStatus.InReview">In review</option>
+          <option [value]="SubmissionStatus.Approved">Approved</option>
+          <option [value]="SubmissionStatus.Rejected">Changes requested</option>
+        </select>
+      </label>
+    </div>
 
-  <div *ngIf="!loading && submissions.length === 0 && !error" class="empty-state">
-    <p>No submissions found.</p>
-    <p *ngIf="roleService.canWrite() && templates.length > 0">
-      Use Create Submission to add the first submission.
-    </p>
-  </div>
+    <div *ngIf="loading" class="state-card skeleton-state"><i></i><i></i><i></i></div>
+    <div *ngIf="error" class="state-card error-state" role="alert">
+      <strong>We couldn't load submissions</strong><p>{{ error }}</p>
+      <button class="button secondary" (click)="retry()">Try again</button>
+    </div>
+    <div *ngIf="!loading && visibleSubmissions().length === 0 && !error" class="state-card empty-state">
+      <div class="empty-icon">✓</div><h2>No matching submissions</h2>
+      <p>Adjust your filters or create the first submission for this workspace.</p>
+    </div>
 
-  <div *ngIf="!loading && submissions.length > 0" class="submissions-table">
-    <table>
-      <thead>
-        <tr>
-          <th>ID</th>
-          <th>Status</th>
-          <th>Created By</th>
-          <th>Created At</th>
-          <th>Details</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let submission of submissions">
-          <td>{{ submission.id | slice: 0: 8 }}...</td>
-          <td>
-            <span class="status-badge" [class]="getStatusClass(submission.status)">
-              {{ getStatusLabel(submission.status) }}
-            </span>
-          </td>
-          <td>{{ submission.createdByEmail || submission.createdByUserId }}</td>
-          <td>{{ submission.createdAt | date: 'short' }}</td>
-          <td>
-            <a [routerLink]="['/submissions', submission.id]" class="btn-link">
-              View details
-            </a>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
+    <div *ngIf="!loading && visibleSubmissions().length > 0" class="submissions-table">
+      <table>
+        <thead><tr><th>Submission</th><th>Owner</th><th>Status</th><th>Created</th><th></th></tr></thead>
+        <tbody>
+          <tr *ngFor="let submission of visibleSubmissions()">
+            <td>
+              <div class="submission-cell">
+                <span class="type-mark" [class.timesheet]="submission.templateId === 'template-timesheet'">
+                  {{ submission.templateId === 'template-timesheet' ? 'T' : 'F' }}
+                </span>
+                <div>
+                  <strong>{{ templateName(submission.templateId) }}</strong>
+                  <small *ngIf="payloadValue(submission, 'project')">{{ payloadValue(submission, 'project') }}</small>
+                  <small *ngIf="!payloadValue(submission, 'project')">{{ submission.id }}</small>
+                  <span class="hours-chip" *ngIf="payloadValue(submission, 'totalHours')">
+                    {{ payloadValue(submission, 'totalHours') }} hours
+                  </span>
+                </div>
+              </div>
+            </td>
+            <td><strong class="owner-name">{{ payloadValue(submission, 'employeeName') || submission.createdByEmail }}</strong><small>{{ submission.createdByEmail }}</small></td>
+            <td><span class="status-badge" [class]="getStatusClass(submission.status)"><i></i>{{ getStatusLabel(submission.status) }}</span></td>
+            <td><span class="created-date">{{ createdDate(submission.createdAt) }}</span></td>
+            <td><a [routerLink]="['/submissions', submission.id]" class="view-link">Review <span>→</span></a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <footer class="table-footer" *ngIf="!loading && visibleSubmissions().length">
+      Showing {{ visibleSubmissions().length }} of {{ submissions.length }} submissions
+    </footer>
+  </section>
 </div>

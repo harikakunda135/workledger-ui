@@ -1,6 +1,7 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { SubmissionCreateFormComponent } from '../../components/submission-create-form/submission-create-form.component';
 import { WorkLedgerApiService } from '../../services/workledger-api.service';
 import { RoleService } from '../../services/role.service';
@@ -14,7 +15,7 @@ import {
 @Component({
   selector: 'app-submissions',
   standalone: true,
-  imports: [CommonModule, RouterLink, SubmissionCreateFormComponent],
+  imports: [CommonModule, FormsModule, RouterLink, SubmissionCreateFormComponent],
   templateUrl: './submissions.component.html',
   styleUrl: './submissions.component.scss'
 })
@@ -27,41 +28,43 @@ export class SubmissionsComponent implements OnInit {
   creating = false;
   createError: string | null = null;
   selectedTemplateId = '';
+  searchTerm = '';
+  selectedStatus = 'all';
   SubmissionStatus = SubmissionStatus;
 
   constructor(
     private apiService: WorkLedgerApiService,
     public roleService: RoleService,
+    private route: ActivatedRoute,
     private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
     this.loadSubmissions();
     this.loadTemplates();
+    this.route.queryParamMap.subscribe(params => {
+      if (params.get('create') === 'true') {
+        this.openCreateForm();
+      }
+    });
   }
 
   loadSubmissions(): void {
-    console.log('loadSubmissions called');
     this.loading = true;
     this.error = null;
 
     this.apiService.getSubmissions().subscribe({
       next: (data) => {
-        console.log('Got data from API:', data);
         this.submissions = data;
         this.loading = false;
         this.cdr.detectChanges();
-        console.log('Change detection triggered, loading:', this.loading);
       },
       error: (err) => {
-        console.error('Error loading submissions:', err);
         this.error = err.message || 'Failed to load submissions';
         this.loading = false;
         this.cdr.detectChanges();
       },
-      complete: () => {
-        console.log('Observable completed');
-      }
+      complete: () => undefined
     });
   }
 
@@ -72,6 +75,7 @@ export class SubmissionsComponent implements OnInit {
   openCreateForm(): void {
     this.showCreateForm = true;
     this.createError = null;
+    this.selectedTemplateId = this.templates.find(template => template.code === 'WEEKLY_TIMESHEET')?.id ?? '';
     this.loadTemplates();
   }
 
@@ -112,7 +116,51 @@ export class SubmissionsComponent implements OnInit {
   }
 
   getStatusLabel(status: SubmissionStatus): string {
-    return SubmissionStatus[status];
+    const labels: Record<number, string> = {
+      [SubmissionStatus.Draft]: 'Draft',
+      [SubmissionStatus.Submitted]: 'Submitted',
+      [SubmissionStatus.InReview]: 'In review',
+      [SubmissionStatus.Approved]: 'Approved',
+      [SubmissionStatus.Rejected]: 'Changes requested'
+    };
+    return labels[status] ?? 'Unknown';
+  }
+
+  awaitingReviewCount(): number {
+    return this.submissions.filter(item =>
+      item.status === SubmissionStatus.Submitted || item.status === SubmissionStatus.InReview
+    ).length;
+  }
+
+  visibleSubmissions(): SubmissionResponse[] {
+    const term = this.searchTerm.trim().toLowerCase();
+    return this.submissions.filter(submission => {
+      const statusMatches = this.selectedStatus === 'all'
+        || submission.status === Number(this.selectedStatus);
+      const searchable = [
+        submission.id,
+        submission.createdByEmail,
+        this.templateName(submission.templateId),
+        submission.payloadJson
+      ].join(' ').toLowerCase();
+      return statusMatches && (!term || searchable.includes(term));
+    });
+  }
+
+  templateName(templateId: string): string {
+    return this.templates.find(template => template.id === templateId)?.name ?? 'Workflow request';
+  }
+
+  payloadValue(submission: SubmissionResponse, key: string): unknown {
+    try {
+      return (JSON.parse(submission.payloadJson) as Record<string, unknown>)[key];
+    } catch {
+      return null;
+    }
+  }
+
+  createdDate(value: string): string {
+    return new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   }
 
   getStatusClass(status: SubmissionStatus): string {

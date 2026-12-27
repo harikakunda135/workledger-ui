@@ -1,50 +1,126 @@
-<div class="home-container">
-  <section class="hero">
-    <h1>WorkLedger</h1>
-    <p class="subtitle">Workflow Submission & Review System</p>
-
-    <div class="auth-section">
-      <div *ngIf="!authService.isAuthenticated()" class="auth-prompt">
-        <p>Sign in with Microsoft to use the live WorkLedger API, or explore safely with fictional data.</p>
-        <div class="auth-actions">
-          <button class="btn btn-primary" (click)="login()">Sign in with Microsoft</button>
-          <button class="btn btn-secondary" (click)="enterDemo()">Explore demo mode</button>
+<ng-container *ngIf="!authService.isAuthenticated(); else dashboard">
+  <div class="landing">
+    <section class="hero">
+      <div class="hero-copy">
+        <span class="eyebrow"><app-icon name="sparkle"></app-icon> Workflows, without the busywork</span>
+        <h1>Move work forward.<br><span>Keep every decision clear.</span></h1>
+        <p>FlowLedger brings timesheets, requests, approvals, and audit history into one secure workspace.</p>
+        <div class="hero-actions">
+          <button class="button primary large" (click)="enterDemo()">
+            Explore the live demo <app-icon name="arrow"></app-icon>
+          </button>
+          <button class="button ghost large" (click)="login()">Sign in with Microsoft</button>
+        </div>
+        <div class="trust-row">
+          <span><app-icon name="check"></app-icon> Role-based access</span>
+          <span><app-icon name="check"></app-icon> Complete audit trail</span>
+          <span><app-icon name="check"></app-icon> Entra ID secured</span>
         </div>
       </div>
 
-      <div *ngIf="authService.isAuthenticated()" class="auth-success">
-        <p>Welcome, <strong>{{ authService.displayName() }}</strong>!</p>
-        <p *ngIf="authService.isDemoMode()" class="mode-label">You are using fictional demo data.</p>
-        <div class="role-info" *ngIf="roleService.roles().length > 0">
-          <h3>Your Roles:</h3>
-          <ul>
-            <li *ngFor="let role of roleService.roles()" class="role-badge">
-              {{ role }}
-            </li>
-          </ul>
-        </div>
-        <div class="permissions-info">
-          <h3>Your Permissions:</h3>
-          <ul>
-            <li *ngIf="roleService.canRead()">✓ Read submissions</li>
-            <li *ngIf="roleService.canWrite()">✓ Create submissions</li>
-            <li *ngIf="roleService.canTransition()">✓ Review and transition submissions</li>
-            <li *ngIf="roleService.isAdmin()">✓ Manage workflow templates</li>
-            <li *ngIf="roleService.canCreateTenant()">✓ Manage WorkLedger tenant</li>
-          </ul>
+      <div class="product-preview" aria-label="FlowLedger product preview">
+        <div class="preview-window">
+          <div class="window-bar"><i></i><i></i><i></i><span>Weekly timesheet</span></div>
+          <div class="preview-body">
+            <div class="preview-heading">
+              <div><small>DECEMBER 15–21</small><h3>40 hours logged</h3></div>
+              <span class="mini-status">Ready to submit</span>
+            </div>
+            <div class="week-grid">
+              <div *ngFor="let day of ['Mon','Tue','Wed','Thu','Fri']"><span>{{day}}</span><b>8h</b><i></i></div>
+            </div>
+            <div class="preview-project">
+              <span class="project-icon">N</span>
+              <div><strong>Northwind modernization</strong><small>Client project · Billable</small></div>
+              <b>32h</b>
+            </div>
+            <div class="preview-project">
+              <span class="project-icon purple">I</span>
+              <div><strong>Internal operations</strong><small>Planning and reviews</small></div>
+              <b>8h</b>
+            </div>
+            <button class="button primary preview-button">Submit for approval <app-icon name="arrow"></app-icon></button>
+          </div>
+          <div class="approval-float">
+            <span class="approval-icon"><app-icon name="check"></app-icon></span>
+            <div><strong>Timesheet approved</strong><small>by Alex Morgan · just now</small></div>
+          </div>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <section class="info-section">
-    <h2>Overview</h2>
-    <p>WorkLedger is a demonstration application that showcases:</p>
-    <ul>
-      <li>Microsoft Entra ID sign-in and protected API access</li>
-      <li>Role-based access control (Reader, Writer, Reviewer, Admin)</li>
-      <li>An isolated demo mode for interviews and evaluation</li>
-      <li>Workflow submission management and transitions</li>
-    </ul>
-  </section>
-</div>
+    <section class="feature-strip">
+      <div><span class="feature-icon"><app-icon name="clock"></app-icon></span><h3>Simple time capture</h3><p>Log a full week in minutes and submit it with confidence.</p></div>
+      <div><span class="feature-icon"><app-icon name="check"></app-icon></span><h3>Fast approvals</h3><p>Reviewers see the context, hours, and decision history in one place.</p></div>
+      <div><span class="feature-icon"><app-icon name="file"></app-icon></span><h3>Auditable by default</h3><p>Every request and transition leaves a reliable activity trail.</p></div>
+    </section>
+  </div>
+</ng-container>
+
+<ng-template #dashboard>
+  <div class="dashboard">
+    <section class="page-heading">
+      <div>
+        <p class="date-label">{{ 'Good afternoon' }}, {{ authService.displayName().split(' ')[0] }}</p>
+        <h1>Here's your work at a glance.</h1>
+        <p>Track submissions, approve timesheets, and keep work moving.</p>
+      </div>
+      <a class="button primary" routerLink="/submissions" [queryParams]="{create: 'true'}">
+        <app-icon name="plus"></app-icon> New timesheet
+      </a>
+    </section>
+
+    <section class="metric-grid">
+      <article class="metric-card">
+        <span class="metric-icon blue"><app-icon name="file"></app-icon></span>
+        <div><span>Total submissions</span><strong>{{ submissions.length }}</strong><small>All workflow requests</small></div>
+      </article>
+      <article class="metric-card">
+        <span class="metric-icon amber"><app-icon name="clock"></app-icon></span>
+        <div><span>Awaiting review</span><strong>{{ statusCount(SubmissionStatus.Submitted) + statusCount(SubmissionStatus.InReview) }}</strong><small>Needs reviewer attention</small></div>
+      </article>
+      <article class="metric-card">
+        <span class="metric-icon green"><app-icon name="check"></app-icon></span>
+        <div><span>Approved</span><strong>{{ statusCount(SubmissionStatus.Approved) }}</strong><small>Completed this cycle</small></div>
+      </article>
+      <article class="metric-card">
+        <span class="metric-icon purple"><app-icon name="trend"></app-icon></span>
+        <div><span>Hours recorded</span><strong>{{ totalHours() }}</strong><small>Across submitted timesheets</small></div>
+      </article>
+    </section>
+
+    <section class="dashboard-grid">
+      <article class="panel approvals-panel">
+        <div class="panel-heading">
+          <div><h2>Approval queue</h2><p>Timesheets and requests waiting for a decision.</p></div>
+          <a routerLink="/submissions">View all <app-icon name="arrow"></app-icon></a>
+        </div>
+        <div *ngIf="loading" class="skeleton-list"><i></i><i></i><i></i></div>
+        <div *ngIf="!loading && approvalQueue().length === 0" class="panel-empty">
+          <app-icon name="check"></app-icon><h3>You're all caught up</h3><p>No submissions are waiting for review.</p>
+        </div>
+        <div class="queue-list" *ngIf="!loading">
+          <a *ngFor="let item of approvalQueue()" class="queue-item" [routerLink]="['/submissions', item.id]">
+            <span class="record-avatar">{{ displayTitle(item).charAt(0) }}</span>
+            <span class="record-copy"><strong>{{ displayTitle(item) }}</strong><small>{{ item.createdByEmail || item.createdByUserId }}</small></span>
+            <span class="record-hours" *ngIf="payloadHours(item)">{{ payloadHours(item) }}</span>
+            <span class="status-pill" [class]="statusClass(item.status)">{{ statusLabel(item.status) }}</span>
+            <app-icon name="arrow"></app-icon>
+          </a>
+        </div>
+      </article>
+
+      <article class="panel activity-panel">
+        <div class="panel-heading"><div><h2>Weekly activity</h2><p>Submission volume over the last 5 days.</p></div></div>
+        <div class="chart" aria-label="Weekly submission activity chart">
+          <div class="chart-row"><span>Mon</span><i><b style="width: 42%"></b></i><strong>4</strong></div>
+          <div class="chart-row"><span>Tue</span><i><b style="width: 68%"></b></i><strong>7</strong></div>
+          <div class="chart-row"><span>Wed</span><i><b style="width: 50%"></b></i><strong>5</strong></div>
+          <div class="chart-row"><span>Thu</span><i><b style="width: 85%"></b></i><strong>9</strong></div>
+          <div class="chart-row"><span>Fri</span><i><b style="width: 58%"></b></i><strong>6</strong></div>
+        </div>
+        <div class="chart-note"><app-icon name="trend"></app-icon><span><strong>18% faster</strong> review turnaround this week</span></div>
+      </article>
+    </section>
+  </div>
+</ng-template>

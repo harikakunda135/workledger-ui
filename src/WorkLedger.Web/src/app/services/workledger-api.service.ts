@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, of, throwError } from 'rxjs';
-import { catchError, delay, map } from 'rxjs/operators';
+import { catchError, delay } from 'rxjs/operators';
 import {
   TenantResponse,
   CreateTenantRequest,
@@ -24,21 +24,61 @@ export class WorkLedgerApiService {
   private readonly apiBaseUrl = workLedgerApiBaseUrl;
   private demoTemplates: TemplateResponse[] = [
     {
-      id: 'template-1',
+      id: 'template-timesheet',
       tenantId: 'tenant-1',
-      code: 'BENEFITS_ENROLLMENT',
-      name: 'Benefits Enrollment',
+      code: 'WEEKLY_TIMESHEET',
+      name: 'Weekly Timesheet',
       schemaJson: JSON.stringify({
         type: 'object',
         properties: {
           employeeName: { type: 'string', minLength: 1 },
-          dependents: { type: 'array', items: { type: 'string' } }
+          weekEnding: { type: 'string', format: 'date' },
+          project: { type: 'string', enum: ['Northwind modernization', 'Atlas platform', 'Internal operations'] },
+          totalHours: { type: 'number', minimum: 1, maximum: 80 },
+          notes: { type: 'string' }
         },
-        required: ['employeeName']
+        required: ['employeeName', 'weekEnding', 'project', 'totalHours']
+      }),
+      isActive: true
+    },
+    {
+      id: 'template-expense',
+      tenantId: 'tenant-1',
+      code: 'EXPENSE_REIMBURSEMENT',
+      name: 'Expense Reimbursement',
+      schemaJson: JSON.stringify({
+        type: 'object',
+        properties: {
+          employeeName: { type: 'string', minLength: 1 },
+          expenseType: { type: 'string', enum: ['Travel', 'Equipment', 'Training', 'Other'] },
+          amount: { type: 'number', minimum: 0 },
+          businessPurpose: { type: 'string', minLength: 1 }
+        },
+        required: ['employeeName', 'expenseType', 'amount', 'businessPurpose']
+      }),
+      isActive: true
+    },
+    {
+      id: 'template-leave',
+      tenantId: 'tenant-1',
+      code: 'LEAVE_REQUEST',
+      name: 'Leave Request',
+      schemaJson: JSON.stringify({
+        type: 'object',
+        properties: {
+          employeeName: { type: 'string', minLength: 1 },
+          startDate: { type: 'string', format: 'date' },
+          endDate: { type: 'string', format: 'date' },
+          leaveType: { type: 'string', enum: ['Vacation', 'Sick leave', 'Personal'] },
+          reason: { type: 'string' }
+        },
+        required: ['employeeName', 'startDate', 'endDate', 'leaveType']
       }),
       isActive: true
     }
   ];
+
+  private demoSubmissions: SubmissionResponse[] = this.createDemoSubmissions();
 
   constructor(
     private readonly http: HttpClient,
@@ -124,68 +164,10 @@ export class WorkLedgerApiService {
 
   getSubmissions(status?: number): Observable<SubmissionResponse[]> {
     if (this.authService.isDemoMode()) {
-      const mockSubmissions: SubmissionResponse[] = [
-        {
-          id: 'sub-1',
-          tenantId: 'tenant-1',
-          templateId: 'template-1',
-          createdByUserId: 'user-123',
-          createdByEmail: 'demo@example.com',
-          status: 0,
-          payloadJson: JSON.stringify({ employeeName: 'Jordan Lee', dependents: ['Taylor Lee'] }),
-          createdAt: new Date(Date.now() - 86400000).toISOString(),
-          updatedAt: new Date(Date.now() - 86400000).toISOString()
-        },
-        {
-          id: 'sub-2',
-          tenantId: 'tenant-1',
-          templateId: 'template-1',
-          createdByUserId: 'user-123',
-          createdByEmail: 'demo@example.com',
-          status: 1,
-          payloadJson: JSON.stringify({ employeeName: 'Morgan Chen', dependents: [] }),
-          createdAt: new Date(Date.now() - 172800000).toISOString(),
-          updatedAt: new Date(Date.now() - 172800000).toISOString()
-        },
-        {
-          id: 'sub-3',
-          tenantId: 'tenant-1',
-          templateId: 'template-1',
-          createdByUserId: 'user-123',
-          createdByEmail: 'demo@example.com',
-          status: 2,
-          payloadJson: JSON.stringify({ employeeName: 'Riley Patel', dependents: ['Avery Patel', 'Sam Patel'] }),
-          createdAt: new Date(Date.now() - 259200000).toISOString(),
-          updatedAt: new Date(Date.now() - 259200000).toISOString()
-        },
-        {
-          id: 'sub-4',
-          tenantId: 'tenant-1',
-          templateId: 'template-1',
-          createdByUserId: 'user-123',
-          createdByEmail: 'demo@example.com',
-          status: 3,
-          payloadJson: JSON.stringify({ employeeName: 'Casey Smith', dependents: ['Jamie Smith'] }),
-          createdAt: new Date(Date.now() - 345600000).toISOString(),
-          updatedAt: new Date(Date.now() - 345600000).toISOString()
-        },
-        {
-          id: 'sub-5',
-          tenantId: 'tenant-1',
-          templateId: 'template-1',
-          createdByUserId: 'user-123',
-          createdByEmail: 'demo@example.com',
-          status: 4,
-          payloadJson: JSON.stringify({ employeeName: 'Drew Garcia', dependents: [] }),
-          createdAt: new Date(Date.now() - 432000000).toISOString(),
-          updatedAt: new Date(Date.now() - 432000000).toISOString()
-        }
-      ];
-
-      if (status !== undefined) {
-        return of(mockSubmissions.filter(s => s.status === status)).pipe(delay(400));
-      }
-      return of(mockSubmissions).pipe(delay(400));
+      const items = status === undefined
+        ? this.demoSubmissions
+        : this.demoSubmissions.filter(submission => submission.status === status);
+      return of(items.map(item => ({ ...item }))).pipe(delay(300));
     }
     const headers = this.getHeaders();
     let url = `${this.apiBaseUrl}/api/submissions`;
@@ -199,44 +181,9 @@ export class WorkLedgerApiService {
 
   getSubmission(id: string): Observable<SubmissionResponse> {
     if (this.authService.isDemoMode()) {
-      const mockSubmissions: { [key: string]: SubmissionResponse } = {
-        'sub-1': {
-          id: 'sub-1',
-          tenantId: 'tenant-1',
-          templateId: 'template-1',
-          createdByUserId: 'user-123',
-          createdByEmail: 'demo@example.com',
-          status: 0,
-          payloadJson: JSON.stringify({ employeeName: 'Jordan Lee', dependents: ['Taylor Lee'] }),
-          createdAt: new Date(Date.now() - 86400000).toISOString(),
-          updatedAt: new Date(Date.now() - 86400000).toISOString()
-        },
-        'sub-2': {
-          id: 'sub-2',
-          tenantId: 'tenant-1',
-          templateId: 'template-1',
-          createdByUserId: 'user-123',
-          createdByEmail: 'demo@example.com',
-          status: 1,
-          payloadJson: JSON.stringify({ employeeName: 'Morgan Chen', dependents: [] }),
-          createdAt: new Date(Date.now() - 172800000).toISOString(),
-          updatedAt: new Date(Date.now() - 172800000).toISOString()
-        },
-        'sub-3': {
-          id: 'sub-3',
-          tenantId: 'tenant-1',
-          templateId: 'template-1',
-          createdByUserId: 'user-123',
-          createdByEmail: 'demo@example.com',
-          status: 2,
-          payloadJson: JSON.stringify({ employeeName: 'Riley Patel', dependents: ['Avery Patel', 'Sam Patel'] }),
-          createdAt: new Date(Date.now() - 259200000).toISOString(),
-          updatedAt: new Date(Date.now() - 259200000).toISOString()
-        }
-      };
-      const submission = mockSubmissions[id];
+      const submission = this.demoSubmissions.find(item => item.id === id);
       if (submission) {
-        return of(submission).pipe(delay(300));
+        return of({ ...submission }).pipe(delay(250));
       }
       return throwError(() => ({ status: 404, message: 'Submission not found' }));
     }
@@ -289,7 +236,7 @@ export class WorkLedgerApiService {
 
   createSubmission(request: CreateSubmissionRequest): Observable<SubmissionResponse> {
     if (this.authService.isDemoMode()) {
-      return of({
+      const submission: SubmissionResponse = {
         id: `sub-${Date.now()}`,
         tenantId: 'tenant-1',
         templateId: request.templateId,
@@ -299,7 +246,9 @@ export class WorkLedgerApiService {
         payloadJson: request.payloadJson,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
-      }).pipe(delay(500));
+      };
+      this.demoSubmissions = [submission, ...this.demoSubmissions];
+      return of({ ...submission }).pipe(delay(500));
     }
     let headers = this.getHeaders();
     const idempotencyKey = crypto.randomUUID();
@@ -311,14 +260,13 @@ export class WorkLedgerApiService {
 
   transitionSubmission(id: string, request: TransitionSubmissionRequest): Observable<SubmissionResponse> {
     if (this.authService.isDemoMode()) {
-      return this.getSubmission(id).pipe(
-        map(submission => ({
-          ...submission,
-          status: request.targetStatus,
-          updatedAt: new Date().toISOString()
-        })),
-        delay(500)
-      );
+      const current = this.demoSubmissions.find(item => item.id === id);
+      if (!current) {
+        return throwError(() => ({ status: 404, message: 'Submission not found' }));
+      }
+      const updated = { ...current, status: request.targetStatus, updatedAt: new Date().toISOString() };
+      this.demoSubmissions = this.demoSubmissions.map(item => item.id === id ? updated : item);
+      return of({ ...updated }).pipe(delay(400));
     }
     const headers = this.getHeaders();
     return this.http.post<SubmissionResponse>(`${this.apiBaseUrl}/api/submissions/${id}/transition`, request, { headers }).pipe(
@@ -355,6 +303,33 @@ export class WorkLedgerApiService {
     }
 
     return throwError(() => apiError);
+  }
+
+  private createDemoSubmissions(): SubmissionResponse[] {
+    const now = Date.now();
+    const weekEnding = new Date(now - 2 * 86400000).toISOString().slice(0, 10);
+    const previousWeek = new Date(now - 9 * 86400000).toISOString().slice(0, 10);
+    const definitions = [
+      ['WL-1048', 'template-timesheet', SubmissionStatus.InReview, 'maya@northwind.dev', { employeeName: 'Maya Thompson', weekEnding, project: 'Northwind modernization', totalHours: 40, notes: 'Completed client portal migration and release support.' }],
+      ['WL-1047', 'template-timesheet', SubmissionStatus.Submitted, 'liam@northwind.dev', { employeeName: 'Liam Chen', weekEnding, project: 'Atlas platform', totalHours: 37.5, notes: 'Sprint 18 development and accessibility fixes.' }],
+      ['WL-1046', 'template-expense', SubmissionStatus.Submitted, 'sophia@northwind.dev', { employeeName: 'Sophia Rivera', expenseType: 'Travel', amount: 284.5, businessPurpose: 'Client workshop in Chicago' }],
+      ['WL-1045', 'template-timesheet', SubmissionStatus.Approved, 'noah@northwind.dev', { employeeName: 'Noah Williams', weekEnding: previousWeek, project: 'Northwind modernization', totalHours: 40, notes: 'API integration and production readiness.' }],
+      ['WL-1044', 'template-leave', SubmissionStatus.Approved, 'emma@northwind.dev', { employeeName: 'Emma Wilson', startDate: previousWeek, endDate: weekEnding, leaveType: 'Vacation', reason: 'Family trip' }],
+      ['WL-1043', 'template-timesheet', SubmissionStatus.Rejected, 'oliver@northwind.dev', { employeeName: 'Oliver Brown', weekEnding: previousWeek, project: 'Internal operations', totalHours: 45, notes: 'Overtime requires manager note.' }],
+      ['WL-1042', 'template-timesheet', SubmissionStatus.Draft, 'demo@example.com', { employeeName: 'Demo User', weekEnding, project: 'Northwind modernization', totalHours: 24 }]
+    ] as const;
+
+    return definitions.map(([id, templateId, status, email, payload], index) => ({
+      id,
+      tenantId: 'tenant-1',
+      templateId,
+      createdByUserId: `user-${index + 1}`,
+      createdByEmail: email,
+      status,
+      payloadJson: JSON.stringify(payload),
+      createdAt: new Date(now - (index + 1) * 43200000).toISOString(),
+      updatedAt: new Date(now - (index + 1) * 3600000).toISOString()
+    }));
   }
 }
 

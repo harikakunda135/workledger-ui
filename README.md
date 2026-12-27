@@ -1,7 +1,9 @@
-# WorkLedger UI
+# FlowLedger UI
 
-WorkLedger is an Angular single-page application for reviewing workflow
-submissions and creating them from active templates.
+FlowLedger is an Angular single-page application for creating, reviewing, and
+approving workflow submissions. The repository retains the `WorkLedger`
+technical and API identifiers, while the product-facing experience is branded
+as FlowLedger.
 
 ## What it demonstrates
 
@@ -10,6 +12,10 @@ submissions and creating them from active templates.
 - Entra ID authentication, with an explicit fictional-data demo mode
 - Role-aware interface behavior; the API remains responsible for authorization
 - Dynamic submission forms generated from template schemas
+- A responsive dashboard with submission metrics and an approval queue
+- Realistic timesheet, expense, and leave-request demo workflows
+- Searchable submissions and an interactive approval timeline
+- A reusable SVG icon component and consistent visual design tokens
 
 ## Project layout
 

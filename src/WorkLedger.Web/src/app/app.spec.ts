@@ -42,7 +42,7 @@ describe('App', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('.navbar-brand')?.textContent).toContain('WorkLedger');
+    expect(compiled.querySelector('.public-brand')?.textContent).toContain('FlowLedger');
   });
 
   it('offers Microsoft sign-in and demo mode', () => {
@@ -50,7 +50,7 @@ describe('App', () => {
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.textContent).toContain('Sign in with Microsoft');
-    expect(compiled.textContent).toContain('Demo mode');
+    expect(compiled.textContent).toContain('Explore demo');
   });
 
   it('warns when demo mode is active', () => {
@@ -58,6 +58,6 @@ describe('App', () => {
     authServiceMock.isDemoMode.set(true);
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.demo-notice')?.textContent).toContain('simulated');
+    expect(fixture.nativeElement.querySelector('.demo-banner')?.textContent).toContain('simulated');
   });
 });

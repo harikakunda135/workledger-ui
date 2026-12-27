@@ -1,43 +1,73 @@
-<header>
-  <div *ngIf="authService.isDemoMode()" class="demo-notice" role="status">
-    Demo mode: sign-in and data are simulated. Changes stay in this browser and do not reach the API.
-  </div>
-  <nav class="navbar">
-    <div class="navbar-container">
-      <div class="navbar-brand">
-        <a routerLink="/">WorkLedger</a>
-      </div>
-      <div class="navbar-menu">
-        <ul class="navbar-nav">
-          <li *ngIf="authService.isAuthenticated() && roleService.isAdmin()">
-            <a routerLink="/templates" routerLinkActive="active">Templates</a>
-          </li>
-          <li *ngIf="authService.isAuthenticated()">
-            <a routerLink="/submissions" routerLinkActive="active">Submissions</a>
-          </li>
-        </ul>
-      </div>
-      <div class="navbar-auth">
-        <span *ngIf="authService.isAuthenticated()" class="user-info">
-          {{ authService.displayName() }}
-          <span class="user-role" *ngIf="roleService.roles().length > 0">
-            ({{ roleService.roles()[0] }})
-          </span>
-        </span>
-        <button *ngIf="!authService.isAuthenticated()" class="btn-demo" (click)="enterDemo()">
-          Demo mode
-        </button>
-        <button *ngIf="!authService.isAuthenticated()" class="btn-login" (click)="login()">
-          Sign in with Microsoft
-        </button>
-        <button *ngIf="authService.isAuthenticated()" class="btn-logout" (click)="logout()">
-          Sign Out
-        </button>
-      </div>
-    </div>
-  </nav>
-</header>
+<div class="app-shell" [class.authenticated]="authService.isAuthenticated()">
+  <aside class="sidebar" *ngIf="authService.isAuthenticated()">
+    <a class="brand" routerLink="/">
+      <span class="brand-mark"><app-icon name="sparkle"></app-icon></span>
+      <span>FlowLedger</span>
+    </a>
 
-<main class="main-content">
-  <router-outlet></router-outlet>
-</main>
+    <nav class="primary-nav" aria-label="Primary navigation">
+      <p class="nav-label">Workspace</p>
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+        <app-icon name="grid"></app-icon><span>Overview</span>
+      </a>
+      <a routerLink="/submissions" routerLinkActive="active">
+        <app-icon name="file"></app-icon><span>Submissions</span>
+        <span class="nav-count">3</span>
+      </a>
+      <a *ngIf="roleService.canTransition()" routerLink="/submissions" [queryParams]="{status: 2}">
+        <app-icon name="check"></app-icon><span>Approvals</span>
+      </a>
+      <a *ngIf="roleService.isAdmin()" routerLink="/templates" routerLinkActive="active">
+        <app-icon name="template"></app-icon><span>Templates</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-help">
+      <span class="help-icon"><app-icon name="sparkle"></app-icon></span>
+      <strong>Portfolio demo</strong>
+      <p>Designed to showcase secure workflows, approvals, and audit trails.</p>
+    </div>
+
+    <button class="sidebar-user" (click)="logout()" type="button">
+      <span class="avatar">{{ authService.displayName().charAt(0) || 'U' }}</span>
+      <span class="user-copy">
+        <strong>{{ authService.displayName() }}</strong>
+        <small>{{ roleService.roles()[0] || 'Workspace member' }}</small>
+      </span>
+      <app-icon name="logout"></app-icon>
+    </button>
+  </aside>
+
+  <div class="workspace">
+    <header class="topbar" [class.public]="!authService.isAuthenticated()">
+      <a *ngIf="!authService.isAuthenticated()" class="brand public-brand" routerLink="/">
+        <span class="brand-mark"><app-icon name="sparkle"></app-icon></span>
+        <span>FlowLedger</span>
+      </a>
+      <div class="topbar-title" *ngIf="authService.isAuthenticated()">
+        <span class="mobile-brand">FlowLedger</span>
+        <span class="workspace-name">Northwind Studio</span>
+      </div>
+      <div class="topbar-actions">
+        <button *ngIf="authService.isAuthenticated()" class="icon-button" type="button" aria-label="Notifications">
+          <app-icon name="bell"></app-icon>
+          <span class="notification-dot"></span>
+        </button>
+        <button *ngIf="!authService.isAuthenticated()" class="button ghost" (click)="enterDemo()">Explore demo</button>
+        <button *ngIf="!authService.isAuthenticated()" class="button primary" (click)="login()">Sign in with Microsoft</button>
+        <button *ngIf="authService.isAuthenticated()" class="button primary compact" routerLink="/submissions" [queryParams]="{create: 'true'}">
+          <app-icon name="plus"></app-icon> New submission
+        </button>
+      </div>
+    </header>
+
+    <div *ngIf="authService.isDemoMode()" class="demo-banner">
+      <span>Demo workspace</span>
+      Fictional, simulated data is stored only for this browser session.
+    </div>
+
+    <main class="main-content">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>
