@@ -1,7 +1,9 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import { SubmissionStatus } from '../core/models';
+import { workLedgerApiBaseUrl } from '../core/msal-config';
 import { AuthService } from './auth.service';
 import { WorkLedgerApiService } from './workledger-api.service';
 
@@ -42,5 +44,38 @@ describe('WorkLedgerApiService demo audit', () => {
     await expect(firstValueFrom(api.transitionSubmission(created.id, {
       targetStatus: SubmissionStatus.Draft
     }))).rejects.toMatchObject({ status: 409 });
+  });
+
+  it('returns the demo tenant as a list', async () => {
+    const tenants = await firstValueFrom(TestBed.inject(WorkLedgerApiService).getTenant());
+    expect(tenants).toHaveLength(1);
+    expect(tenants[0].id).toBe('tenant-1');
+  });
+});
+
+describe('WorkLedgerApiService live tenants', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        WorkLedgerApiService,
+        { provide: AuthService, useValue: { isDemoMode: () => false } }
+      ]
+    });
+  });
+
+  it('returns the tenant list from the API, including an empty list', async () => {
+    const api = TestBed.inject(WorkLedgerApiService);
+    const http = TestBed.inject(HttpTestingController);
+    const tenant = { id: 'tenant-1', name: 'Tenant', slug: 'tenant', createdAt: '2026-01-01T00:00:00Z' };
+    const populated = firstValueFrom(api.getTenant());
+    http.expectOne(`${workLedgerApiBaseUrl}/api/tenants`).flush([tenant]);
+    expect(await populated).toEqual([tenant]);
+
+    const empty = firstValueFrom(api.getTenant());
+    http.expectOne(`${workLedgerApiBaseUrl}/api/tenants`).flush([]);
+    expect(await empty).toEqual([]);
+    http.verify();
   });
 });

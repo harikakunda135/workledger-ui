@@ -106,17 +106,17 @@ export class WorkLedgerApiService {
     );
   }
 
-  getTenant(): Observable<TenantResponse> {
+  getTenant(): Observable<TenantResponse[]> {
     if (this.authService.isDemoMode()) {
-      return of({
+      return of([{
         id: 'tenant-1',
         name: 'Demo Tenant',
         slug: 'demo-tenant',
         createdAt: new Date().toISOString()
-      }).pipe(delay(300));
+      }]).pipe(delay(300));
     }
     const headers = this.getHeaders();
-    return this.http.get<TenantResponse>(`${this.apiBaseUrl}/api/tenants`, { headers }).pipe(
+    return this.http.get<TenantResponse[]>(`${this.apiBaseUrl}/api/tenants`, { headers }).pipe(
       catchError(this.handleError)
     );
   }
