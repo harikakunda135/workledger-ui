@@ -37,6 +37,10 @@ describe('SubmissionDetailComponent', () => {
     transitionSubmission: vi.fn(
       (_id: string, request: TransitionSubmissionRequest) =>
         of({ ...submission, status: request.targetStatus })
+    ),
+    updateDraftSubmission: vi.fn(
+      (_id: string, request: { payloadJson: string }) =>
+        of({ ...submission, status: SubmissionStatus.Draft, payloadJson: request.payloadJson })
     )
   };
   const roleServiceMock = {
@@ -142,5 +146,25 @@ describe('SubmissionDetailComponent', () => {
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('Could not load the activity timeline');
     expect(text).not.toContain('No activity recorded yet');
+  });
+
+  it('lets the owner correct and reopen a rejected submission', () => {
+    roleServiceMock.canTransition.mockReturnValue(false);
+    roleServiceMock.canWrite.mockReturnValue(true);
+    const rejected = { ...submission, status: SubmissionStatus.Rejected };
+    apiServiceMock.getSubmission.mockReturnValueOnce(of(rejected));
+    const fixture = TestBed.createComponent(SubmissionDetailComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.draftPayloadJson = JSON.stringify({ ...JSON.parse(submission.payloadJson), quantity: '2' });
+
+    expect(component.canCorrectSubmission()).toBe(true);
+    component.saveCorrection();
+
+    expect(apiServiceMock.updateDraftSubmission).toHaveBeenCalledWith(
+      submission.id,
+      { payloadJson: component.draftPayloadJson }
+    );
+    expect(component.submission?.status).toBe(SubmissionStatus.Draft);
   });
 });

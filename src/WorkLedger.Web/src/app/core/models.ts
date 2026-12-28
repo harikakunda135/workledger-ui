@@ -52,6 +52,10 @@ export interface CreateSubmissionRequest {
   payloadJson: string;
 }
 
+export interface UpdateDraftSubmissionRequest {
+  payloadJson: string;
+}
+
 export interface TransitionSubmissionRequest {
   targetStatus: SubmissionStatus;
   reason?: string;

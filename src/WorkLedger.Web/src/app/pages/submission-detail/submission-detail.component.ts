@@ -40,6 +40,9 @@ export class SubmissionDetailComponent implements OnInit {
   transitioningTo: SubmissionStatus | null = null;
   transitionError: string | null = null;
   transitionReason = '';
+  draftPayloadJson = '';
+  correcting = false;
+  correctionError: string | null = null;
   auditError: string | null = null;
   auditLoading = false;
   SubmissionStatus = SubmissionStatus;
@@ -111,7 +114,10 @@ export class SubmissionDetailComponent implements OnInit {
     const canReview = this.roleService.canTransition();
     const canSubmitOwnDraft = this.roleService.canWrite()
       && this.authService.account()?.actorUserId === this.submission.createdByUserId;
-    if (!canReview && !(this.submission.status === SubmissionStatus.Draft && canSubmitOwnDraft)) {
+    const canSubmitOwnRejected = this.roleService.canWrite()
+      && this.authService.account()?.actorUserId === this.submission.createdByUserId;
+    if (!canReview && !(this.submission.status === SubmissionStatus.Draft && canSubmitOwnDraft)
+      && !(this.submission.status === SubmissionStatus.Rejected && canSubmitOwnRejected)) {
       return [];
     }
 
@@ -129,7 +135,9 @@ export class SubmissionDetailComponent implements OnInit {
           { targetStatus: SubmissionStatus.Rejected, label: 'Reject' }
         ];
       case SubmissionStatus.Rejected:
-        return [{ targetStatus: SubmissionStatus.Draft, label: 'Return to draft' }];
+        return canSubmitOwnRejected
+          ? [{ targetStatus: SubmissionStatus.Draft, label: 'Return to draft' }]
+          : [];
       default:
         return [];
     }
@@ -164,6 +172,52 @@ export class SubmissionDetailComponent implements OnInit {
       error: (error) => {
         this.transitionError = error.message || 'Failed to update submission status';
         this.transitioningTo = null;
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  canCorrectSubmission(): boolean {
+    return Boolean(
+      this.submission
+      && (this.submission.status === SubmissionStatus.Draft
+        || this.submission.status === SubmissionStatus.Rejected)
+      && this.roleService.canWrite()
+      && this.authService.account()?.actorUserId === this.submission.createdByUserId
+    );
+  }
+
+  saveCorrection(): void {
+    if (!this.submission || this.correcting) {
+      return;
+    }
+
+    try {
+      const payload = JSON.parse(this.draftPayloadJson) as unknown;
+      if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+        this.correctionError = 'Enter a valid JSON object before saving.';
+        return;
+      }
+    } catch {
+      this.correctionError = 'Enter a valid JSON object before saving.';
+      return;
+    }
+
+    this.correcting = true;
+    this.correctionError = null;
+    this.apiService.updateDraftSubmission(this.submission.id, {
+      payloadJson: this.draftPayloadJson
+    }).subscribe({
+      next: submission => {
+        this.submission = submission;
+        this.setSubmissionData(submission.payloadJson);
+        this.correcting = false;
+        this.loadAuditEvents(submission.id);
+        this.cdr.detectChanges();
+      },
+      error: error => {
+        this.correctionError = error.message || 'Failed to save corrections.';
+        this.correcting = false;
         this.cdr.detectChanges();
       }
     });
@@ -227,6 +281,7 @@ export class SubmissionDetailComponent implements OnInit {
       const payload = JSON.parse(payloadJson) as unknown;
       if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
         this.payloadFields = [];
+        this.draftPayloadJson = payloadJson;
         this.payloadError = 'Submission data is not a valid object.';
         return;
       }
@@ -235,9 +290,11 @@ export class SubmissionDetailComponent implements OnInit {
         label: this.formatFieldLabel(key),
         value: this.formatFieldValue(value)
       }));
+      this.draftPayloadJson = JSON.stringify(payload, null, 2);
       this.payloadError = null;
     } catch {
       this.payloadFields = [];
+      this.draftPayloadJson = payloadJson;
       this.payloadError = 'Submission data could not be read.';
     }
   }

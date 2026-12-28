@@ -9,6 +9,7 @@ import {
   CreateTemplateRequest,
   SubmissionResponse,
   CreateSubmissionRequest,
+  UpdateDraftSubmissionRequest,
   TransitionSubmissionRequest,
   AuditEventResponse,
   ApiErrorResponse,
@@ -228,6 +229,39 @@ export class WorkLedgerApiService {
     const idempotencyKey = crypto.randomUUID();
     headers = headers.set('Idempotency-Key', idempotencyKey);
     return this.http.post<SubmissionResponse>(`${this.apiBaseUrl}/api/submissions`, request, { headers }).pipe(
+      catchError(this.handleError)
+    );
+  }
+
+  updateDraftSubmission(
+    id: string,
+    request: UpdateDraftSubmissionRequest
+  ): Observable<SubmissionResponse> {
+    if (this.authService.isDemoMode()) {
+      const current = this.demoSubmissions.find(item => item.id === id);
+      if (!current) {
+        return throwError(() => ({ status: 404, message: 'Submission not found' }));
+      }
+      const updated = {
+        ...current,
+        status: SubmissionStatus.Draft,
+        payloadJson: request.payloadJson,
+        updatedAt: new Date().toISOString()
+      };
+      this.demoSubmissions = this.demoSubmissions.map(item => item.id === id ? updated : item);
+      this.recordDemoAudit(updated, 'Corrected', this.authService.account()?.actorUserId ?? 'demo-user', {
+        from: SubmissionStatus[current.status],
+        to: SubmissionStatus.Draft
+      });
+      return of({ ...updated }).pipe(delay(400));
+    }
+    let headers = this.getHeaders();
+    headers = headers.set('Idempotency-Key', crypto.randomUUID());
+    return this.http.put<SubmissionResponse>(
+      `${this.apiBaseUrl}/api/submissions/${id}/draft`,
+      request,
+      { headers }
+    ).pipe(
       catchError(this.handleError)
     );
   }

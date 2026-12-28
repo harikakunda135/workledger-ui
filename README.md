@@ -1,34 +1,29 @@
 # FlowLedger UI
 
-FlowLedger is an Angular single-page application for creating, reviewing, and
-approving workflow submissions. The repository retains the `WorkLedger`
-technical and API identifiers, while the product-facing experience is branded
-as FlowLedger.
+FlowLedger is an Angular application for creating and reviewing workflow
+submissions. It uses the WorkLedger API for authenticated, persistent workflows
+and also provides a standalone demo with fictional data.
 
-## What it demonstrates
+## Features
 
-- Standalone Angular components and route-based pages
-- A typed API client for templates and submissions
-- Entra ID authentication, with an explicit fictional-data demo mode
-- Role-aware interface behavior; the API remains responsible for authorization
-- Dynamic submission forms generated from template schemas
-- A responsive dashboard with submission metrics and an approval queue
-- Realistic timesheet, expense, and leave-request demo workflows
-- Searchable submissions and an interactive approval timeline
-- A reusable SVG icon component and consistent visual design tokens
+- Dynamic forms for timesheets and other workflow templates
+- Submission status, review actions, and an activity timeline
+- A dashboard with submission counts and an approval queue
+- Microsoft Entra ID sign-in and role-aware controls
+- An explicitly selected demo mode that does not call the API
 
-## Project layout
+Demo data is held in memory and resets on page reload. Demo mode remains
+selected for the browser session until sign-out.
 
-```text
-src/WorkLedger.Web/
-└── src/app/
-    ├── components/     # Reusable UI, including the submission form
-    ├── core/           # Models, auth configuration, guards, interceptor
-    ├── pages/          # Route-level screens
-    └── services/       # Authentication, roles, and API access
-```
+## Requirements
+
+- Node.js `^22.22.3`, `^24.15.0`, or `>=26.0.0`
+- npm
+- For live mode: a configured WorkLedger API and Microsoft Entra app registrations
 
 ## Run locally
+
+From the repository root:
 
 ```powershell
 cd src\WorkLedger.Web
@@ -36,20 +31,49 @@ npm ci
 npm start
 ```
 
-Open `http://localhost:4200`. To verify the app:
+Open `http://localhost:4200` and select **Explore demo** to try the application
+without an API account.
+
+For live access, configure the API URL and scope in
+[`msal-config.ts`](src/WorkLedger.Web/src/app/core/msal-config.ts), and the SPA
+client ID and authority in
+[`msal-provider.ts`](src/WorkLedger.Web/src/app/core/msal-provider.ts). Register
+the application origin as an Entra SPA redirect URI and allow it in the API's
+CORS configuration. These browser settings are public; do not put secrets or
+access tokens in the frontend.
+
+## Verify
+
+From `src\WorkLedger.Web`:
 
 ```powershell
-npm test
+npm test -- --watch=false
 npm run build
+npx prettier --check src
 ```
 
-Use Microsoft sign-in for API access. Demo mode uses fictional session data and
-does not authenticate API requests. Authentication and API endpoint settings
-are maintained in the application's core configuration.
+The Prettier check reports existing formatting differences; no separate
+JavaScript or TypeScript linter is currently configured. The production build
+is written to `dist\workledger-web`.
 
-## Review skill
+## Deployment
 
-The repository includes an interview-focused review skill at
-`.github/skills/interview-demo-review/SKILL.md`. It evaluates correctness, demo
-isolation, accessibility, structure, and explainability while avoiding
-unnecessary enterprise complexity.
+The Azure pipeline in [`pipelines/`](pipelines/) builds and deploys the
+frontend using the Terraform configuration in [`infra/`](infra/). Configure
+the hosted origin in Entra and the API's CORS settings before using live mode.
+Keep deployment credentials and infrastructure state private.
+
+## Project structure
+
+```text
+src/WorkLedger.Web/src/app/
+  components/  Reusable presentation and form components
+  core/        Models, authentication configuration, guards, interceptor
+  pages/       Route-level screens
+  services/    Authentication, roles, and API access
+infra/         Frontend infrastructure
+pipelines/     Build and deployment pipeline
+```
+
+The API enforces authorization and tenant boundaries; frontend role checks
+control only which actions are presented.

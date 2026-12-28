@@ -48,6 +48,27 @@
       </main>
 
       <aside class="detail-aside">
+        <section class="panel correction-card" *ngIf="canCorrectSubmission()">
+          <h2>Correct this request</h2>
+          <p>Update the submitted values, then send the draft through review again.</p>
+          <label class="reason-field">Request JSON
+            <textarea
+              name="draftPayload"
+              [(ngModel)]="draftPayloadJson"
+              rows="12"
+              [disabled]="correcting">
+            </textarea>
+          </label>
+          <p *ngIf="correctionError" class="transition-error" role="alert">{{ correctionError }}</p>
+          <button
+            class="button primary"
+            type="button"
+            (click)="saveCorrection()"
+            [disabled]="correcting">
+            {{ correcting ? 'Saving...' : 'Save corrections' }}
+          </button>
+        </section>
+
         <section class="panel decision-card" *ngIf="getAvailableTransitions().length > 0">
           <span class="decision-icon"><app-icon name="check"></app-icon></span>
           <h2>Review this request</h2>
