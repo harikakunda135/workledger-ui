@@ -1,7 +1,7 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { SubmissionCreateFormComponent } from '../../components/submission-create-form/submission-create-form.component';
 import { WorkLedgerApiService } from '../../services/workledger-api.service';
 import { RoleService } from '../../services/role.service';
@@ -36,6 +36,7 @@ export class SubmissionsComponent implements OnInit {
     private apiService: WorkLedgerApiService,
     public roleService: RoleService,
     private route: ActivatedRoute,
+    private router: Router,
     private cdr: ChangeDetectorRef
   ) {}
 
@@ -50,6 +51,7 @@ export class SubmissionsComponent implements OnInit {
       if (params.get('create') === 'true') {
         this.openCreateForm();
       }
+      this.cdr.markForCheck();
     });
   }
 
@@ -74,6 +76,14 @@ export class SubmissionsComponent implements OnInit {
 
   retry(): void {
     this.loadSubmissions();
+  }
+
+  changeStatus(status: string): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { status: status === 'all' ? null : status, create: null },
+      queryParamsHandling: 'merge'
+    });
   }
 
   openCreateForm(): void {

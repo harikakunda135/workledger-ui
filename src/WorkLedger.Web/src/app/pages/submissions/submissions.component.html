@@ -2,8 +2,8 @@
   <div class="page-header">
     <div>
       <span class="eyebrow">Workspace records</span>
-      <h1>Submissions</h1>
-      <p>Review timesheets, expenses, leave, and other workflow requests.</p>
+      <h1>{{ selectedStatus === 'pending' ? 'Approvals' : 'Submissions' }}</h1>
+      <p>{{ selectedStatus === 'pending' ? 'Review requests awaiting a decision.' : 'Review timesheets, expenses, leave, and other workflow requests.' }}</p>
     </div>
     <button
       *ngIf="roleService.canWrite() && !showCreateForm"
@@ -39,7 +39,7 @@
       </label>
       <label class="filter-box">
         <span>Status</span>
-        <select [(ngModel)]="selectedStatus">
+        <select [(ngModel)]="selectedStatus" (ngModelChange)="changeStatus($event)">
           <option value="all">All statuses</option>
           <option value="pending">Awaiting review</option>
           <option [value]="SubmissionStatus.Draft">Draft</option>
