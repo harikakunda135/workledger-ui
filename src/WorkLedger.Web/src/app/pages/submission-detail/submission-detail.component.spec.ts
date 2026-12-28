@@ -156,15 +156,17 @@ describe('SubmissionDetailComponent', () => {
     const fixture = TestBed.createComponent(SubmissionDetailComponent);
     fixture.detectChanges();
     const component = fixture.componentInstance;
-    component.draftPayloadJson = JSON.stringify({ ...JSON.parse(submission.payloadJson), quantity: '2' });
+    const correctedPayloadJson = JSON.stringify({ ...JSON.parse(submission.payloadJson), quantity: '2' });
+    component.draftPayloadJson = correctedPayloadJson;
 
     expect(component.canCorrectSubmission()).toBe(true);
     component.saveCorrection();
 
     expect(apiServiceMock.updateDraftSubmission).toHaveBeenCalledWith(
       submission.id,
-      { payloadJson: component.draftPayloadJson }
+      { payloadJson: correctedPayloadJson }
     );
     expect(component.submission?.status).toBe(SubmissionStatus.Draft);
+    expect(component.submission?.payloadJson).toBe(correctedPayloadJson);
   });
 });

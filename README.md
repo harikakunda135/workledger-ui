@@ -61,6 +61,7 @@ is written to `dist\workledger-web`.
 The Azure pipeline in [`pipelines/`](pipelines/) builds and deploys the
 frontend using the Terraform configuration in [`infra/`](infra/). Configure
 the hosted origin in Entra and the API's CORS settings before using live mode.
+Only `main` deploys; other branches do not provision a separate environment.
 Keep deployment credentials and infrastructure state private.
 
 ## Project structure

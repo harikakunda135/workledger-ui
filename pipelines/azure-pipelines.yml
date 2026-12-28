@@ -2,7 +2,6 @@ trigger:
   branches:
     include:
       - main
-      - demo/*
 
 stages:
   - stage: Build
@@ -34,7 +33,7 @@ stages:
 
   - stage: Deploy
     dependsOn: Build
-    condition: and(succeeded(), ne(variables['Build.Reason'], 'PullRequest'))
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'), ne(variables['Build.Reason'], 'PullRequest'))
     variables:
       - group: workledger-demo
     jobs:
@@ -82,12 +81,6 @@ stages:
                   echo "Service connection is not using the expected subscription and tenant." >&2
                   exit 1
                 fi
-                case "$BUILD_SOURCEBRANCH" in
-                  refs/heads/main) target="$TF_ENV" ;;
-                  refs/heads/demo/*) target="interview" ;;
-                  *) echo "Unsupported deployment branch: $BUILD_SOURCEBRANCH" >&2; exit 1 ;;
-                esac
-
                 export ARM_CLIENT_ID="$servicePrincipalId"
                 export ARM_OIDC_TOKEN="$idToken"
                 export ARM_TENANT_ID="$tenantId"
@@ -95,7 +88,7 @@ stages:
                 export ARM_USE_OIDC=true
                 state_rg="rg-${TF_PREFIX}-tfstate-${TF_ENV}"
                 app_rg="rg-${TF_PREFIX}-${TF_ENV}"
-                app_name="stapp-${TF_PREFIX}-ui-${target}"
+                app_name="stapp-${TF_PREFIX}-ui-${TF_ENV}"
                 export ARM_ACCESS_KEY="$(az storage account keys list \
                   --resource-group "$state_rg" --account-name "$TF_STATE_STORAGE_ACCOUNT" \
                   --query '[0].value' --output tsv)"
@@ -107,7 +100,7 @@ stages:
                   -backend-config="resource_group_name=${state_rg}" \
                   -backend-config="storage_account_name=${TF_STATE_STORAGE_ACCOUNT}" \
                   -backend-config="container_name=tfstate" \
-                  -backend-config="key=workledger-ui-${target}.tfstate"
+                  -backend-config="key=workledger-ui-${TF_ENV}.tfstate"
                 terraform validate
                 terraform plan -input=false -out="${AGENT_TEMPDIRECTORY}/ui.tfplan" \
                   -var="resource_group_name=${app_rg}" -var="app_name=${app_name}"
