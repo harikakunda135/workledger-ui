@@ -31,6 +31,7 @@ export class SubmissionsComponent implements OnInit {
   searchTerm = '';
   selectedStatus = 'all';
   SubmissionStatus = SubmissionStatus;
+  private readonly pendingSubmissionKeys = new Map<string, string>();
 
   constructor(
     private apiService: WorkLedgerApiService,
@@ -99,10 +100,21 @@ export class SubmissionsComponent implements OnInit {
   }
 
   createSubmission(request: CreateSubmissionRequest): void {
+    if (this.creating) {
+      return;
+    }
+
+    const requestKey = JSON.stringify([request.templateId, request.payloadJson]);
+    let idempotencyKey = this.pendingSubmissionKeys.get(requestKey);
+    if (!idempotencyKey) {
+      idempotencyKey = crypto.randomUUID();
+      this.pendingSubmissionKeys.set(requestKey, idempotencyKey);
+    }
     this.creating = true;
     this.createError = null;
-    this.apiService.createSubmission(request).subscribe({
+    this.apiService.createSubmission(request, idempotencyKey).subscribe({
       next: (submission) => {
+        this.pendingSubmissionKeys.delete(requestKey);
         this.submissions = [submission, ...this.submissions];
         this.creating = false;
         this.showCreateForm = false;

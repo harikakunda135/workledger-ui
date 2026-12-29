@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { Observable, of, throwError } from 'rxjs';
 import { catchError, delay } from 'rxjs/operators';
 import {
@@ -208,7 +208,7 @@ export class WorkLedgerApiService {
     );
   }
 
-  createSubmission(request: CreateSubmissionRequest): Observable<SubmissionResponse> {
+  createSubmission(request: CreateSubmissionRequest, idempotencyKey: string): Observable<SubmissionResponse> {
     if (this.authService.isDemoMode()) {
       const submission: SubmissionResponse = {
         id: `sub-${Date.now()}`,
@@ -226,7 +226,6 @@ export class WorkLedgerApiService {
       return of({ ...submission }).pipe(delay(500));
     }
     let headers = this.getHeaders();
-    const idempotencyKey = crypto.randomUUID();
     headers = headers.set('Idempotency-Key', idempotencyKey);
     return this.http.post<SubmissionResponse>(`${this.apiBaseUrl}/api/submissions`, request, { headers }).pipe(
       catchError(this.handleError)
@@ -296,17 +295,33 @@ export class WorkLedgerApiService {
     );
   }
 
-  private handleError(error: any) {
+  private handleError(error: HttpErrorResponse) {
     let apiError: ApiErrorResponse = {
       message: 'An error occurred',
       status: error.status
     };
 
-    if (error.error) {
-      if (typeof error.error === 'string') {
-        apiError.message = error.error;
-      } else if (error.error.message) {
-        apiError.message = error.error.message;
+    const body: unknown = error.error;
+    if (error.status >= 400 && error.status < 500) {
+      if (typeof body === 'string' && body.trim()) {
+        apiError.message = body;
+      } else if (body && typeof body === 'object') {
+        const problem = body as Record<string, unknown>;
+        const errors = problem['errors'];
+        const messages = errors && typeof errors === 'object'
+          ? Object.values(errors).flatMap(value =>
+              Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string' && !!item.trim()) : [])
+          : [];
+        const detail = problem['detail'];
+        const message = problem['message'];
+        const title = problem['title'];
+        apiError.message = [
+          typeof detail === 'string' && detail.trim() ? detail : null,
+          ...messages
+        ].filter((item): item is string => item !== null).join(' ')
+          || (typeof message === 'string' && message.trim() ? message : '')
+          || (typeof title === 'string' && title.trim() ? title : '')
+          || apiError.message;
       }
     }
 
@@ -320,7 +335,7 @@ export class WorkLedgerApiService {
       apiError.message = 'Forbidden. You do not have permission to perform this action.';
     } else if (error.status === 404) {
       apiError.message = 'Not found.';
-    } else if (error.status === 409) {
+    } else if (error.status === 409 && apiError.message === 'An error occurred') {
       apiError.message = 'Conflict. The request could not be completed due to a conflict.';
     }
 

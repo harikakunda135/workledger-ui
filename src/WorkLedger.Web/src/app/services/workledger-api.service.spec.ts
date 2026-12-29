@@ -25,7 +25,7 @@ describe('WorkLedgerApiService demo audit', () => {
     const api = TestBed.inject(WorkLedgerApiService);
     const created = await firstValueFrom(api.createSubmission({
       templateId: 'template-timesheet', payloadJson: '{"totalHours":40}'
-    }));
+    }, 'demo-key'));
     let audit = await firstValueFrom(api.getSubmissionAudit(created.id));
     expect(audit.map(event => event.action)).toEqual(['Created']);
 
@@ -76,6 +76,37 @@ describe('WorkLedgerApiService live tenants', () => {
     const empty = firstValueFrom(api.getTenant());
     http.expectOne(`${workLedgerApiBaseUrl}/api/tenants`).flush([]);
     expect(await empty).toEqual([]);
+    http.verify();
+  });
+
+  it('sends the provided idempotency key and preserves validation errors', async () => {
+    const api = TestBed.inject(WorkLedgerApiService);
+    const http = TestBed.inject(HttpTestingController);
+    const result = firstValueFrom(api.createSubmission({ templateId: 't', payloadJson: '{}' }, 'retry-key'));
+    const request = http.expectOne(`${workLedgerApiBaseUrl}/api/submissions`);
+    expect(request.request.headers.get('Idempotency-Key')).toBe('retry-key');
+    request.flush({ errors: { payloadJson: ['Employee name is required.', 'Amount must be positive.'] } },
+      { status: 400, statusText: 'Bad Request' });
+    await expect(result).rejects.toMatchObject({
+      status: 400, message: 'Employee name is required. Amount must be positive.'
+    });
+    http.verify();
+  });
+
+  it('shows conflict details and retains a fallback when none is provided', async () => {
+    const api = TestBed.inject(WorkLedgerApiService);
+    const http = TestBed.inject(HttpTestingController);
+    const result = firstValueFrom(api.getSubmissions());
+    http.expectOne(`${workLedgerApiBaseUrl}/api/submissions`).flush(
+      { title: 'Concurrency conflict', detail: 'The record changed. Reload and retry.' },
+      { status: 409, statusText: 'Conflict' });
+    await expect(result).rejects.toMatchObject({ message: 'The record changed. Reload and retry.' });
+
+    const fallback = firstValueFrom(api.getSubmissions());
+    http.expectOne(`${workLedgerApiBaseUrl}/api/submissions`).flush(null, { status: 409, statusText: 'Conflict' });
+    await expect(fallback).rejects.toMatchObject({
+      message: 'Conflict. The request could not be completed due to a conflict.'
+    });
     http.verify();
   });
 });
