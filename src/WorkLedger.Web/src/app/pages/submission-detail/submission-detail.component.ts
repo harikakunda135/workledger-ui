@@ -111,11 +111,11 @@ export class SubmissionDetailComponent implements OnInit {
       return [];
     }
 
-    const canReview = this.roleService.canTransition();
+    const canReview = this.roleService.canTransition() && !this.isOwnSubmission();
     const canSubmitOwnDraft = this.roleService.canWrite()
-      && this.authService.account()?.actorUserId === this.submission.createdByUserId;
+      && this.isOwnSubmission();
     const canSubmitOwnRejected = this.roleService.canWrite()
-      && this.authService.account()?.actorUserId === this.submission.createdByUserId;
+      && this.isOwnSubmission();
     if (!canReview && !(this.submission.status === SubmissionStatus.Draft && canSubmitOwnDraft)
       && !(this.submission.status === SubmissionStatus.Rejected && canSubmitOwnRejected)) {
       return [];
@@ -141,6 +141,16 @@ export class SubmissionDetailComponent implements OnInit {
       default:
         return [];
     }
+  }
+
+  isSelfReviewBlocked(): boolean {
+    return Boolean(
+      this.submission
+      && this.roleService.canTransition()
+      && this.isOwnSubmission()
+      && (this.submission.status === SubmissionStatus.Submitted
+        || this.submission.status === SubmissionStatus.InReview)
+    );
   }
 
   transitionTo(targetStatus: SubmissionStatus): void {
@@ -175,6 +185,15 @@ export class SubmissionDetailComponent implements OnInit {
         this.cdr.detectChanges();
       }
     });
+  }
+
+  private isOwnSubmission(): boolean {
+    const actorUserId = this.authService.account()?.actorUserId;
+    return Boolean(
+      this.submission
+      && actorUserId
+      && actorUserId.toLowerCase() === this.submission.createdByUserId.toLowerCase()
+    );
   }
 
   canCorrectSubmission(): boolean {

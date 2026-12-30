@@ -100,6 +100,8 @@ describe('SubmissionDetailComponent', () => {
   });
 
   it('shows role-authorized actions and sends the selected transition', () => {
+    roleServiceMock.canTransition.mockReturnValue(false);
+    roleServiceMock.canWrite.mockReturnValue(true);
     const fixture = TestBed.createComponent(SubmissionDetailComponent);
     fixture.detectChanges();
     const component = fixture.componentInstance;
@@ -127,6 +129,50 @@ describe('SubmissionDetailComponent', () => {
     expect(component.getAvailableTransitions()).toEqual([]);
     component.transitionTo(SubmissionStatus.Submitted);
     expect(apiServiceMock.transitionSubmission).not.toHaveBeenCalled();
+  });
+
+  it('explains that a reviewer cannot review their own submission', () => {
+    const ownedSubmission = {
+      ...submission,
+      createdByUserId: 'USER-1',
+      status: SubmissionStatus.InReview
+    };
+    apiServiceMock.getSubmission.mockReturnValueOnce(of(ownedSubmission));
+    const fixture = TestBed.createComponent(SubmissionDetailComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+
+    expect(component.getAvailableTransitions()).toEqual([]);
+    expect(component.isSelfReviewBlocked()).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain(
+      'You created this submission. Another reviewer must make the decision.'
+    );
+
+    component.transitionTo(SubmissionStatus.Approved);
+    expect(apiServiceMock.transitionSubmission).not.toHaveBeenCalled();
+  });
+
+  it('shows an on-screen error when the API rejects a review with 403', () => {
+    apiServiceMock.getSubmission.mockReturnValueOnce(of({
+      ...submission,
+      createdByUserId: 'another-user',
+      status: SubmissionStatus.InReview
+    }));
+    apiServiceMock.transitionSubmission.mockReturnValueOnce(
+      throwError(() => ({
+        status: 403,
+        message: 'Forbidden. You do not have permission to perform this action.'
+      }))
+    );
+    const fixture = TestBed.createComponent(SubmissionDetailComponent);
+    fixture.detectChanges();
+
+    fixture.componentInstance.transitionTo(SubmissionStatus.Approved);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain(
+      'Forbidden. You do not have permission to perform this action.'
+    );
   });
 
   it('lets a writer submit only their own draft', () => {

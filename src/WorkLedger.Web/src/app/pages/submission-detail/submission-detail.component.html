@@ -96,6 +96,10 @@
             </button>
           </div>
         </section>
+        <section class="panel decision-card" *ngIf="isSelfReviewBlocked()" role="status">
+          <h2>Review not available</h2>
+          <p>You created this submission. Another reviewer must make the decision.</p>
+        </section>
 
         <section class="panel metadata-card">
           <h3>Record details</h3>
